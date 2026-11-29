@@ -19,8 +19,14 @@ input,textarea{width:100%}
 .pb{position:absolute;width:6cqw;aspect-ratio:1;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:50%;padding:0}
 .pb:hover,.pb:focus-visible{outline:2px solid var(--gold);background:#c8a24a22}
 .pb.dim{opacity:.25}
+.sb{position:absolute;height:5%;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:.6cqw;padding:0;cursor:pointer}
+.sb:hover,.sb:focus-visible,.sb.on{outline:2px solid var(--gold);background:#c8a24a22}
 .ic{position:absolute;bottom:90%;left:50%;transform:translateX(-50%);display:flex;gap:.2cqw;pointer-events:none}
 .ic img{width:2.6cqw;filter:drop-shadow(0 0 3px #000)}
+.bt{position:absolute;left:88%;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:.2cqw;padding:.15cqw .45cqw;font-size:1.7cqw;line-height:1;background:#0b0809cc;border:1px solid #c0392b;border-radius:2cqw;box-shadow:0 0 .8cqw #c0392b;pointer-events:none;animation:bp 2s ease-in-out infinite}
+.bt img{width:2cqw;filter:drop-shadow(0 0 2px #000)}
+@keyframes bp{50%{box-shadow:0 0 1.6cqw #e74c3c}}
+@media (prefers-reduced-motion:reduce){.bt{animation:none}}
 .nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:1.3cqw;white-space:nowrap;text-shadow:0 0 4px #000;pointer-events:none}
 #lg{display:flex;gap:.5rem;flex-wrap:wrap;padding:.5rem 1rem;font-size:.9rem;align-items:center}
 #lg img,.fi{width:1.4rem;vertical-align:middle}
@@ -29,6 +35,8 @@ input,textarea{width:100%}
 #dp h2{color:var(--gold);margin:.2rem 0}
 .card{border:1px solid #3a2e22;border-radius:4px;padding:.7rem;margin:.6rem 0;background:#0f0a0b}
 .card h3{margin:0 0 .3rem;font-size:1rem}
+.card.st{text-decoration:line-through;text-decoration-color:#c0392b;text-decoration-thickness:2px;opacity:.55}
+.card.st h3::after{content:" (nicht mehr gültig)";font-size:.8rem;color:var(--mu);text-decoration:none;display:inline-block}
 .mu{color:var(--mu);font-size:.85rem}
 a.sk{color:var(--gold)}a.sk:hover{color:var(--tx)}
 .imgs{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
@@ -71,7 +79,7 @@ footer{padding:.5rem 1rem;color:var(--mu);font-size:.8rem;display:flex;justify-c
 <div id="bat"></div>
 <aside id="dp" aria-live="polite"></aside>
 <div id="lb" onclick="this.style.display='none'"><img alt=""></div>
-<div id="bar"><b>Bearbeitungsmodus</b><button onclick="save()">Speichern</button><button onclick="location.reload()">Verwerfen</button><button onclick="backup()" style="margin-left:auto">Backup herunterladen</button></div>
+<div id="bar"><b>Bearbeitungsmodus</b><button onclick="save()">Speichern</button><button onclick="location.reload()">Verwerfen</button><button onclick="backup()" style="margin-left:auto">Backup herunterladen</button><button onclick="logout()">Log Out</button></div>
 <footer><span>Inoffizielle Fan-Seite. Nicht mit Games Workshop verbunden.</span><a href="#" id="adm" onclick="admin?logout():login();return false" style="color:var(--mu)">Admin</a></footer>
 <script src="data.js"></script>
 <script>
@@ -173,14 +181,24 @@ function bat(){
 }
 function map(){
   $("#mi").src=D.map.image;
-  $("#pl").innerHTML=D.planets.map(p=>{
+  const SL=D.map.sectorLabels||{}; // klickbare Sektornamen auf dem Kartenbild
+  $("#pl").innerHTML=D.sectors.filter(s=>SL[s.id]).map(s=>{const l=SL[s.id];
+    return `<button class="sb ${CS&&CS.id===s.id?"on":""}" style="left:${l.x}%;top:${l.y}%;width:${l.w}%" data-sec="${s.id}" aria-label="Sektor ${esc(s.name)}" title="Sektor ${esc(s.name)}"></button>`}).join("")+
+  D.planets.map(p=>{
     const f=F(p.owner),n=f?p.strength:0;
-    return `<button class="pb ${(hl&&p.owner!==hl)||(CS&&p.sector!==CS.id)?"dim":""}" style="left:${p.x}%;top:${p.y}%" data-id="${p.id}" aria-label="${esc(p.name)}" title="${esc(p.name)} (${esc(S(p.sector))}) – ${f?esc(f.name)+" "+n+"/3":"Neutral"}">
-    <span class="ic">${f?(fi(f,"")+" ").repeat(n):""}</span>${D.map.showLabels?`<span class="nm">${esc(p.name)}</span>`:""}</button>`}).join("");
+    // offene Schlachten (ohne Sieger) auf diesem Planeten + angreifende Fraktionen.
+    // Verteidiger = Besitzer des Planeten, wird nicht angezeigt. Angreifer: Seite A ohne Besitzer, sonst Seite B ohne Besitzer.
+    const ob=(D.phases||[]).flatMap(ph=>ph.matches).filter(m=>m.planet===p.id&&!m.winner);
+    const fs=(m,s)=>m[s].map(PP).filter(Boolean).map(q=>q.faction).filter(x=>x&&x!==p.owner);
+    const atk=[...new Set(ob.flatMap(m=>{const r=fs(m,"a");return r.length?r:fs(m,"b")}))];
+    const bt=ob.length?`<span class="bt">⚔️${atk.map(id=>fi(F(id),"")).join("")}</span>`:"";
+    const bs=ob.length?` · ⚔️ Schlacht offen – Angreifer: ${atk.map(id=>esc((F(id)||{}).name)).join(", ")||"?"}`:"";
+    return `<button class="pb ${(hl&&p.owner!==hl&&!atk.includes(hl))||(CS&&p.sector!==CS.id)?"dim":""}" style="left:${p.x}%;top:${p.y}%" data-id="${p.id}" aria-label="${esc(p.name)}${ob.length?", Schlacht offen":""}" title="${esc(p.name)} (${esc(S(p.sector))}) – ${f?esc(f.name)+" "+n+"/3":"Neutral"}${bs}">
+    <span class="ic">${f?(fi(f,"")+" ").repeat(n):""}</span>${bt}${D.map.showLabels?`<span class="nm">${esc(p.name)}</span>`:""}</button>`}).join("");
 }
 function legend(){
-  $("#lg").innerHTML=CF().map(f=>`<button class="${hl===f.id?"on":""}" onclick="hl=hl==='${f.id}'?null:'${f.id}';map();legend()">${fi(f)} ${esc(f.name)}</button>`).join("")+
-  `<span class="mu">Neutral = ohne Symbol · Symbole = Einfluss 1–3 · Sektoren: ${D.sectors.map(s=>`<a class="sk" href="#sektor-${s.id}">${esc(s.name)}</a>`).join(", ")}</span>`;
+  $("#lg").innerHTML=CF().map(f=>`<button class="${hl===f.id?"on":""}" title="Planeten von ${esc(f.name)} und Planeten, die sie angreifen" onclick="hl=hl==='${f.id}'?null:'${f.id}';map();legend()">${fi(f)} ${esc(f.name)}</button>`).join("")+
+  `<span class="mu">Neutral = ohne Symbol · Symbole = Einfluss 1–3 · ⚔️ = offene Schlacht (mit Symbol der Angreifer) ·Sektoren: ${D.sectors.map(s=>`<a class="sk" href="#sektor-${s.id}">${esc(s.name)}</a>`).join(", ")}</span>`;
 }
 function stats(f){const ps=D.planets.filter(p=>p.owner===f.id),i=D.factions.indexOf(f);
   return `${ps.length} Planeten · `+(admin?`<input type="number" min="0" style="width:5rem" value="${+f.vp||0}" oninput="D.factions[${i}].vp=+this.value||0" aria-label="Siegpunkte">`:`${+f.vp||0}`)+` Siegpunkte`}
@@ -224,8 +242,8 @@ function detail(){
   ${a?`<div class="card">Besitzer <select onchange="setO(this.value)"><option value="">Neutral</option>${fo}</select>
    Stärke <select onchange="setS(+this.value)">${[0,1,2,3].map(n=>`<option ${n===p.strength?"selected":""}>${n}</option>`).join("")}</select></div>`:""}
   <h3>Eigenschaften</h3>
-  ${p.properties.map((q,i)=>a?`<div class="card"><input value="${esc(q.title)}" oninput="CP.properties[${i}].title=this.value" placeholder="Titel"><textarea rows="3" oninput="CP.properties[${i}].text=this.value">${esc(q.text)}</textarea><button onclick="CP.properties.splice(${i},1);detail()">✕</button></div>`:
-   `<div class="card"><h3>${esc(q.title)}</h3>${esc(q.text)}</div>`).join("")}
+  ${p.properties.map((q,i)=>a?`<div class="card"><input value="${esc(q.title)}" oninput="CP.properties[${i}].title=this.value" placeholder="Titel"><textarea rows="3" oninput="CP.properties[${i}].text=this.value">${esc(q.text)}</textarea><label><input type="checkbox" style="width:auto" ${q.struck?"checked":""} onchange="CP.properties[${i}].struck=this.checked"> durchgestrichen (nicht mehr gültig)</label> <button onclick="CP.properties.splice(${i},1);detail()">✕</button></div>`:
+   `<div class="card${q.struck?" st":""}"${q.struck?' title="Nicht mehr gültig"':""}><h3>${esc(q.title)}</h3>${esc(q.text).replace(/\n/g,"<br>")}</div>`).join("")}
   ${a?`<button onclick="CP.properties.push({title:'',text:''});detail()">+ Eigenschaft</button>`:""}
   <h3>Verlauf</h3>
   ${p.history.map((h,i)=>a?`<div class="card"><input value="${esc(h.date)}" oninput="CP.history[${i}].date=this.value" placeholder="Datum / Runde"><input value="${esc(h.title)}" oninput="CP.history[${i}].title=this.value" placeholder="Titel"><textarea rows="4" oninput="CP.history[${i}].text=this.value">${esc(h.text)}</textarea>
@@ -287,8 +305,8 @@ vp.addEventListener("pointermove",e=>{
   if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),r=vp.getBoundingClientRect();
     if(last)zoomAt(d/last,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top);last=d;moved=99}});
 ["pointerup","pointercancel","pointerleave"].forEach(t=>vp.addEventListener(t,e=>{ptr.delete(e.pointerId);last=0}));
-vp.addEventListener("click",e=>{if(moved>=6)return;const b=e.target.closest(".pb");
-  if(b)location.hash="planet-"+b.dataset.id;else if($("#dp").classList.contains("open"))location.hash=""});
+vp.addEventListener("click",e=>{if(moved>=6)return;const b=e.target.closest(".pb"),sb=e.target.closest(".sb");
+  if(b)location.hash="planet-"+b.dataset.id;else if(sb)location.hash="sektor-"+sb.dataset.sec;else if($("#dp").classList.contains("open"))location.hash=""});
 $("#mi").addEventListener("load",apply);addEventListener("resize",apply);addEventListener("hashchange",()=>D&&route());
 document.addEventListener("keydown",e=>{if(e.key==="Escape")location.hash=""});
 load();

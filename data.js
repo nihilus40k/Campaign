@@ -2,7 +2,14 @@
 window.DATA={
  "map": {
   "image": "assets/Map.jpeg",
-  "showLabels": false
+  "showLabels": false,
+  "sectorLabels": {
+   "fw": {"x": 20, "y": 24.1, "w": 14},
+   "sw": {"x": 20.9, "y": 49, "w": 18},
+   "ah": {"x": 53.6, "y": 30, "w": 14},
+   "ew": {"x": 88.7, "y": 44.3, "w": 19},
+   "pw": {"x": 55.8, "y": 89.8, "w": 16}
+  }
  },
  "factions": [
   {
@@ -50,7 +57,7 @@ window.DATA={
   {
    "id": "sw",
    "name": "Schneisenwelten",
-   "bonus": "Platzhalter: Bonus für die Kontrolle des Sektors."
+   "bonus": "Sektorbonus: 2 KSP\n\nDiese Welten lagen direkt auf dem Weg des Leviathan-Schwarms und sind alle tief geprägt von Tyraniden-Invasionen."
   },
   {
    "id": "ah",
@@ -171,15 +178,33 @@ window.DATA={
    "strength": 1,
    "properties": [
     {
-     "title": "Welttyp",
-     "text": "Platzhalter: Beschreibung der Welt."
+     "title": "Festungswelt Krastellan (ehemals Fabrikwelt)",
+     "text": "Eine schwer militarisierte Fabrikwelt an den äußeren Ausläufern der Roten Narbe. Während des Tyranidenkrieges wurde Krastellan evakuiert, nachdem die Verteidigungslinien dem Vormarsch des Leviathan-Schwarms nicht länger standhalten konnten. Ihre befestigten Verteidigungsanlagen und zähen Garnisonstruppen banden die Tyraniden lange genug, um Baal wertvolle Tage für die Vorbereitung seiner Verteidigung zu verschaffen.\nHeute arbeiten imperiale Techpriester daran, die verwüstete Welt durch Terraforming zu rekultivieren und ihre industrielle Infrastruktur wiederherzustellen. Zwischen ausgebrannten Makropolen, zertrümmerten Produktionsanlagen und verseuchten Ödlanden entsteht langsam ein neuer Vorposten imperialer Macht."
+    },
+    {
+     "title": "Planeteneigenschaft – Bollwerke",
+     "text": "Fernkampfattacken gegen Battleline-Einheiten, die durch ein Missionsziel Deckung (Benefit of Cover) erhalten, reduzieren ihre AP um 1."
+    },
+    {
+     "title": "Planeteneigenschaft – Wüste",
+     "text": "Auf dieser Welt kann kein zusätzlicher CP generiert werden (weder durch Sonderregeln, Einheiteneigenschaften, noch durch das Ablegen von Missionszielen)."
+    },
+    {
+     "title": "Planetenbonus – Terraform-Lager",
+     "text": "Die Allianz, die diesen Planeten kontrolliert, darf einmal pro Phase kostenlos eine Terraformung auf einem kontrollierten Planeten durchführen und damit Planeten-Sonderregeln abändern."
     }
    ],
    "history": [
     {
-     "date": "Runde 1",
-     "title": "Beginn der Kampagne",
-     "text": "Platzhalter für den Verlauf.",
+     "date": "08.10.26",
+     "title": "Wüstenmacherin – Terraformung durch die Verheerer",
+     "text": "Die Techpriester standen schweigend vor den gewaltigen Maschinen. Dann begann der älteste von ihnen mit der Litanei des Erwachens. Zahnräder setzten sich nach Jahrhunderten der Stille wieder in Bewegung. Tief unter Krastellans Oberfläche erwachten Archaeotech-Maschinen einer lange vergessenen Zeit, deren gewaltige Energiekreisläufe durch die ausgebrannten Industriekomplexe pulsierten. Roter Dampf quoll aus Ventilen, während sich die Terraforming-Anlagen langsam aus ihrem jahrtausendelangen Schlaf erhoben.\n\nInquisitorin Corvina Vael beobachtete den Vorgang von einer erhöhten Plattform persönlich.\nNiemand sprach über die Tyraniden. Das musste auch niemand.\n\nJeder hier wusste, dass die Tyraniden zurückkommen konnten, dass in der Red Scar noch immer Splitter des Leviathan-Schwarms lauerten. Nur Inquisitorin Vael hatte die Berichte gesehen und wusste, dass sie bereits auf dem Weg nach Krastellan waren. Ein einzelnes Bioschiff konnte eine Welt ins Verderben stürzen ... wenn sie es zuließen.\n\nVael sah über die endlosen Dünen: „Soll die Wüste geben, was die Armee ihnen nicht geben konnte“, sagte sie leise. Krastellan würde ihnen nichts schenken.",
+     "images": []
+    },
+    {
+     "date": "01.10.26",
+     "title": "Aus der Fabrikwelt wird die Festungswelt Krastellan",
+     "text": "Krastellan wird fortan als Festungswelt geführt.",
      "images": []
     }
    ]
@@ -613,21 +638,19 @@ window.DATA={
  ],
  "improvements": [],
  "phases": [
-  {"name": "Phase 3", "note": "Last Call 17.11 – geschlossen", "attacks": {"protektoren": 0, "verheerer": 1, "kriegstreiber": 0}, "matches": [
-   {"type": "undefended", "planet": "perdita", "primary": false, "a": ["p16"], "b": [], "winner": null, "note": ""},
-   {"type": "battle", "planet": "gavendor", "primary": false, "a": ["p9"], "b": ["p1"], "winner": null, "note": ""},
-   {"type": "battle", "planet": "tarsus", "primary": false, "a": [{"name": "Dominik", "army": "?", "faction": "protektoren"}], "b": ["p13"], "winner": null, "note": ""},
-   {"type": "battle", "planet": "tarsus", "primary": false, "a": ["p20"], "b": ["p10"], "winner": null, "note": ""},
-   {"type": "battle", "planet": "grendals-reach", "primary": false, "a": ["p8"], "b": ["p20"], "winner": null, "note": "Anfang Dezember nachgetragen"}
-  ]},
-  {"name": "Phase 2", "note": "gespielt", "attacks": {}, "matches": [
-   {"type": "battle", "planet": "baal", "primary": true, "a": ["p12", "p9"], "b": ["p2", "p6"], "winner": "protektoren", "note": ""},
-   {"type": "battle", "planet": "cryptus", "primary": true, "a": ["p4", "p3"], "b": ["p10", "p13"], "winner": "verheerer", "note": ""},
-   {"type": "battle", "planet": "krastellan", "primary": true, "a": ["p19", "p14"], "b": ["p8", "p7"], "winner": "kriegstreiber", "note": ""},
-   {"type": "battle", "planet": "firith", "primary": false, "a": ["p2"], "b": ["p12"], "winner": "protektoren", "note": ""},
-   {"type": "battle", "planet": "vitria", "primary": false, "a": ["p18"], "b": ["p10"], "winner": "kriegstreiber", "note": ""},
-   {"type": "battle", "planet": "vitria", "primary": false, "a": ["p3"], "b": ["p12"], "winner": "verheerer", "note": ""},
-   {"type": "battle", "planet": "anvilius", "primary": false, "a": ["p4"], "b": ["p18"], "winner": "kriegstreiber", "note": ""}
+  {"name": "Phase 2", "note": "Last Call 17.11 – geschlossen", "attacks": {"protektoren": 0, "verheerer": 1, "kriegstreiber": 0}, "matches": [
+   {"type":"undefended","planet":"perdita","primary":false,"a":["p16"],"b":[],"winner":null,"note":""},
+   {"type":"battle","planet":"gavendor","primary":false,"a":["p9"],"b":["p1"],"winner":null,"note":""},
+   {"type":"battle","planet":"tarsus","primary":false,"a":[{"name":"Dominik","army":"?","faction":"protektoren"}],"b":["p13"],"winner":null,"note":""},
+   {"type":"battle","planet":"tarsus","primary":false,"a":["p20"],"b":["p10"],"winner":null,"note":""},
+   {"type":"battle","planet":"grendals-reach","primary":false,"a":["p8"],"b":["p20"],"winner":null,"note":"Anfang Dezember nachgetragen"},
+   {"type":"battle","planet":"baal","primary":true,"a":["p12","p9"],"b":["p2","p6"],"winner":"protektoren","note":""},
+   {"type":"battle","planet":"cryptus","primary":true,"a":["p4","p3"],"b":["p10","p13"],"winner":"verheerer","note":""},
+   {"type":"battle","planet":"krastellan","primary":true,"a":["p19","p14"],"b":["p8","p7"],"winner":"kriegstreiber","note":""},
+   {"type":"battle","planet":"firith","primary":false,"a":["p2"],"b":["p12"],"winner":"protektoren","note":""},
+   {"type":"battle","planet":"vitria","primary":false,"a":["p18"],"b":["p10"],"winner":"kriegstreiber","note":""},
+   {"type":"battle","planet":"vitria","primary":false,"a":["p3"],"b":["p12"],"winner":"verheerer","note":""},
+   {"type":"battle","planet":"anvilius","primary":false,"a":["p4"],"b":["p18"],"winner":"kriegstreiber","note":""}
   ]}
  ]
 };
