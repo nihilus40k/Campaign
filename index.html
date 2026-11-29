@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kampagnenkarte</title>
+<style>
+:root{--bg:#0b0809;--pn:#171112;--gold:#c8a24a;--tx:#e8dfd0;--mu:#8d8374}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Georgia,serif}
+header{display:flex;gap:.5rem;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--gold);background:#120c0d;flex-wrap:wrap}
+h1{font-size:1.2rem;margin:0 auto 0 0;color:var(--gold);letter-spacing:.1em;text-transform:uppercase}
+button,select,input,textarea{font:inherit;color:var(--tx);background:#241a1b;border:1px solid #5a4a30;padding:.3rem .6rem;border-radius:3px}
+button{cursor:pointer}button:hover,button.on{border-color:var(--gold);color:var(--gold)}
+input,textarea{width:100%}
+#vp{position:relative;overflow:hidden;height:calc(100vh - 110px);touch-action:none;cursor:grab;background:#000}
+#map{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;container-type:inline-size}
+#mi{display:block;width:100%;user-select:none;-webkit-user-drag:none}
+.pb{position:absolute;width:6cqw;aspect-ratio:1;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:50%;padding:0}
+.pb:hover,.pb:focus-visible{outline:2px solid var(--gold);background:#c8a24a22}
+.pb.dim{opacity:.25}
+.ic{position:absolute;bottom:90%;left:50%;transform:translateX(-50%);display:flex;gap:.2cqw;pointer-events:none}
+.ic img{width:2.6cqw;filter:drop-shadow(0 0 3px #000)}
+.nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:1.3cqw;white-space:nowrap;text-shadow:0 0 4px #000;pointer-events:none}
+#lg{display:flex;gap:.5rem;flex-wrap:wrap;padding:.5rem 1rem;font-size:.9rem;align-items:center}
+#lg img,.fi{width:1.4rem;vertical-align:middle}
+#dp{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--pn);border-left:1px solid var(--gold);overflow:auto;padding:1rem;transform:translateX(105%);transition:transform .25s;z-index:5}
+#dp.open{transform:none}
+#dp h2{color:var(--gold);margin:.2rem 0}
+.card{border:1px solid #3a2e22;border-radius:4px;padding:.7rem;margin:.6rem 0;background:#0f0a0b}
+.card h3{margin:0 0 .3rem;font-size:1rem}
+.mu{color:var(--mu);font-size:.85rem}
+a.sk{color:var(--gold)}a.sk:hover{color:var(--tx)}
+.imgs{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+.imgs img{height:90px;border:1px solid #5a4a30;cursor:zoom-in}
+#fac{display:none;padding:1rem;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.pl{display:flex;gap:.5rem;align-items:center;border-top:1px solid #2c2220;padding:.3rem 0;flex-wrap:wrap}
+.pl .n{flex:1;min-width:120px}.fl{display:flex;gap:.3rem}.fl span{font-size:1.2rem;opacity:.2}.fl span.on{opacity:1}
+#imp{display:none;padding:1rem}
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;min-width:560px}
+.t th,.t td{border-bottom:1px solid #3a2e22;padding:.5rem;text-align:left;vertical-align:top}
+.t th{color:var(--gold);font-weight:normal;letter-spacing:.05em;text-transform:uppercase;font-size:.85rem}
+.chip{display:inline-flex;align-items:center;gap:.25rem;border:1px solid #5a4a30;border-radius:999px;padding:.05rem .55rem;margin:.1rem;font-size:.9rem;white-space:nowrap}
+.chip .fi{width:1.1rem}.chip button{padding:0 .2rem;border:0;background:none}
+#bat{display:none;padding:1rem;max-width:1100px}
+.phh{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}.phh h2{margin:0;color:var(--gold)}
+.mt{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;padding:.4rem 0;border-top:1px solid #2c2220}
+.mta{border-top:1px solid #2c2220;padding:.5rem 0;display:grid;gap:.35rem}
+.mta .r{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}.mta select,.mta input:not([type]){width:auto}
+.res{border:1px solid #5a4a30;border-radius:3px;padding:0 .4rem;font-size:.85rem;color:var(--mu);white-space:nowrap}
+.res .fi{width:1.1rem}
+#lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}
+#lb img{max-width:95%;max-height:95%}
+#bar{display:none;position:fixed;bottom:0;left:0;right:0;background:#2a1d10;padding:.5rem 1rem;z-index:8;gap:1rem;align-items:center}
+footer{padding:.5rem 1rem;color:var(--mu);font-size:.8rem;display:flex;justify-content:space-between;margin-bottom:3rem}
+</style>
+</head>
+<body>
+<header>
+ <h1>Kampagnenkarte</h1>
+ <button id="tk" onclick="location.hash=''">Karte</button>
+ <button id="tf" onclick="location.hash='fraktionen'">Fraktionen &amp; Spieler</button>
+ <button id="ti" onclick="location.hash='verbesserungen'">Verbesserungen</button>
+ <button id="tb" onclick="location.hash='schlachten'">Schlachten</button>
+</header>
+<div id="vp"><div id="map"><img id="mi" alt="Sternenkarte"><div id="pl"></div></div></div>
+<div id="lg"></div>
+<div id="fac"></div>
+<div id="imp"></div>
+<div id="bat"></div>
+<aside id="dp" aria-live="polite"></aside>
+<div id="lb" onclick="this.style.display='none'"><img alt=""></div>
+<div id="bar"><b>Bearbeitungsmodus</b><button onclick="save()">Speichern</button><button onclick="location.reload()">Verwerfen</button><button onclick="backup()" style="margin-left:auto">Backup herunterladen</button></div>
+<footer><span>Inoffizielle Fan-Seite. Nicht mit Games Workshop verbunden.</span><a href="#" id="adm" onclick="admin?logout():login();return false" style="color:var(--mu)">Admin</a></footer>
+<script src="data.js"></script>
+<script>
+const API=(u=>u&&!/^https?:\/\//.test(u)?"https://"+u:u)("https://purple-rice-352e.richard-purk.workers.dev").replace(/\/+$/,""); // Hier die Cloudflare-Worker-URL eintragen (siehe README)
+let D,CP,CS=null,admin=false,pw=sessionStorage.getItem("pw")||"",hl=null,v={s:1,x:0,y:0};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F=id=>D.factions.find(f=>f.id===id), S=id=>(D.sectors.find(s=>s.id===id)||{}).name;
+const FL=[["field","🎲","Spielfeld"],["mobile","🚗","Mobil"],["rules","📜","Regelerfahren"],["tgm",'<img class="fi" src="assets/icons/TGM.webp" alt="">',"TGM Mitgliedschaft als Spielort"]];
+const CF=()=>D.factions.filter(f=>!f.mercenary&&!f.leader); // Fraktionen, die Planeten kontrollieren können
+const fi=(f,c="fi")=>f&&f.icon?`<img class="${c}" src="${f.icon}" alt="${esc(f.name)}">`:"";
+
+async function load(){
+  let r=null;
+  if(API){try{r=await(await fetch(API+"/data")).json()}catch(e){}}
+  D=r||window.DATA;
+  if(!D){$("#vp").innerHTML='<p style="padding:1rem">Daten konnten nicht geladen werden (data.js fehlt?).</p>';return}
+  if(pw&&API)try{admin=(await fetch(API+"/auth",{method:"POST",headers:{"X-Admin-Password":pw}})).ok;if(!admin)sessionStorage.removeItem("pw")}catch(e){}
+  $("#bar").style.display=admin?"flex":"none";
+  if(window.DATA&&window.DATA.map)D.map=window.DATA.map; // Kartenbild immer aus data.js (Datei liegt bei der Website)
+  // ältere Daten ohne IDs: feste IDs p1, p2, … (wie in data.js), damit Zuordnungen nicht bei jedem Laden wechseln
+  D.players.forEach((p,i)=>{if(!p.id){let id="p"+(i+1);if(D.players.some(q=>q.id===id))id="p"+Date.now().toString(36)+i;p.id=id}});
+  D.improvements=D.improvements||[];
+  if(!D.phases){ // Schlachten aus data.js übernehmen, solange der Worker noch keine hat
+    const S0=window.DATA||{},ph=JSON.parse(JSON.stringify(S0.phases||[]));
+    // Spieler-IDs aus data.js über Name/Armee/Fraktion auf die gespeicherten Spieler abbilden
+    const map=x=>{if(typeof x!=="string")return x;const s=(S0.players||[]).find(p=>p.id===x);if(!s)return x;
+      const d=D.players.find(p=>p.name===s.name&&p.army===s.army&&p.faction===s.faction);return d?d.id:{name:s.name,army:s.army,faction:s.faction}};
+    ph.forEach(q=>q.matches.forEach(m=>{m.a=m.a.map(map);m.b=m.b.map(map)}));D.phases=ph}  all();
+}
+function all(){$("#adm").textContent=admin?"Log Out":"Admin";map();legend();fac();imp();route()}
+const PI=id=>D.players.find(p=>p.id===id);
+function chip(p,x){const f=F(p.faction);return `<span class="chip" title="${esc(p.army)}${f?" · "+esc(f.name):""}">${fi(f)}${esc(p.name)}${x||""}</span>`}
+function imp(){
+  const I=D.improvements;
+  const add=(k,have)=>`<select onchange="if(this.value){D.improvements[${k}].players.push(this.value);imp()}"><option value="">+ Spieler hinzufügen…</option>`+
+    D.factions.map(f=>{const ps=D.players.filter(p=>p.faction===f.id&&!have.includes(p.id));
+      return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${p.id}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+`</select>`;
+  const rows=I.map((m,k)=>{const ps=m.players.map(PI).filter(Boolean);
+    return admin?`<tr><td><input value="${esc(m.title)}" oninput="D.improvements[${k}].title=this.value" placeholder="Verbesserung"></td>
+      <td><textarea rows="3" oninput="D.improvements[${k}].text=this.value" placeholder="Beschreibung">${esc(m.text)}</textarea></td>
+      <td>${ps.map(p=>chip(p,`<button title="Entfernen" onclick="D.improvements[${k}].players=D.improvements[${k}].players.filter(x=>x!=='${p.id}');imp()">✕</button>`)).join("")}<div>${add(k,m.players)}</div></td>
+      <td><button title="Verbesserung löschen" onclick="D.improvements.splice(${k},1);imp()">✕</button></td></tr>`:
+     `<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.text).replace(/\n/g,"<br>")}</td><td>${ps.map(p=>chip(p)).join("")||'<span class="mu">–</span>'}</td></tr>`}).join("");
+  $("#imp").innerHTML=`<h2 style="color:var(--gold);margin-top:0">Verbesserungen</h2>`+
+    (I.length||admin?`<div class="tw"><table class="t"><thead><tr><th>Verbesserung</th><th>Beschreibung</th><th>Verfügbar für</th>${admin?"<th></th>":""}</tr></thead><tbody>${rows}</tbody></table></div>`:
+     `<p class="mu">Noch keine Verbesserungen eingetragen.</p>`)+
+    (admin?`<p><button onclick="D.improvements.push({title:'',text:'',players:[]});imp()">+ Verbesserung</button></p>`:"");
+}
+function delP(i){const p=D.players[i],id=p.id;D.players.splice(i,1);D.improvements.forEach(m=>m.players=m.players.filter(x=>x!==id));
+  // in Schlachten bleibt der Spieler als Name erhalten, damit der Verlauf stimmt
+  D.phases.forEach(ph=>ph.matches.forEach(m=>["a","b"].forEach(s=>m[s]=m[s].map(x=>x===id?{name:p.name,army:p.army,faction:p.faction}:x))));fac();imp();bat()}
+// --- Schlachten ---
+const PP=x=>typeof x==="string"?PI(x):x; // Spieler-ID oder Gast {name,army,faction}
+const M=(i,j)=>D.phases[i].matches[j];
+function addPart(i,j,s,v){if(!v)return;
+  if(v==="?"){const n=prompt("Name des Teilnehmers (z. B. Gastspieler)");if(!n)return bat();v={name:n,army:"",faction:""}}
+  M(i,j)[s].push(v);bat()}
+function bat(){
+  const P=D.phases,a=admin,pl=id=>D.planets.find(p=>p.id===id);
+  const side=(i,j,s)=>{const arr=M(i,j)[s],ids=arr.filter(x=>typeof x==="string");
+    const ch=arr.map((x,k)=>{const p=PP(x);return p?chip(p,a?`<button title="Entfernen" onclick="M(${i},${j}).${s}.splice(${k},1);bat()">✕</button>`:""):""}).join(" & ");
+    return ch+(a?` <select onchange="addPart(${i},${j},'${s}',this.value)"><option value="">+ Teilnehmer…</option>`+
+      D.factions.map(f=>{const ps=D.players.filter(p=>p.faction===f.id&&!ids.includes(p.id));
+        return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${p.id}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+
+      `<option value="?">Andere(r)… (Name eingeben)</option></select>`:"")};
+  const res=m=>{const f=F(m.winner);return f?`<span class="res" style="border-color:${f.color};color:${f.color}">${fi(f)} Sieg</span>`:`<span class="res">[?] offen</span>`};
+  const row=(m,i,j)=>{const p=pl(m.planet),where=p?`<a class="sk" href="#planet-${p.id}">${esc(p.name)}</a>`:"?";
+    if(!a)return `<div class="mt">${res(m)} <b>${where}</b>${m.primary?" 🔥":""}: ${side(i,j,"a")} `+
+      (m.type==="undefended"?`<span class="mu">${m.a.length>1?"greifen":"greift"} ${p&&!p.owner?"die neutrale Welt":"die unverteidigte Welt"} an</span>`:`<span class="mu">vs</span> ${side(i,j,"b")}`)+
+      (m.note?` <span class="mu">· ${esc(m.note)}</span>`:"")+`</div>`;
+    return `<div class="mta"><div class="r">
+      <select onchange="M(${i},${j}).type=this.value;bat()"><option value="battle" ${m.type!=="undefended"?"selected":""}>Schlacht</option><option value="undefended" ${m.type==="undefended"?"selected":""}>Unverteidigt</option></select>
+      <select onchange="M(${i},${j}).planet=this.value"><option value="">– Planet –</option>${D.planets.map(q=>`<option value="${q.id}" ${q.id===m.planet?"selected":""}>${esc(q.name)}</option>`).join("")}</select>
+      <label><input type="checkbox" style="width:auto" ${m.primary?"checked":""} onchange="M(${i},${j}).primary=this.checked"> 🔥 Primärschlag</label>
+      <select onchange="M(${i},${j}).winner=this.value||null"><option value="">[?] offen</option>${CF().map(f=>`<option value="${f.id}" ${f.id===m.winner?"selected":""}>Sieg: ${esc(f.name)}</option>`).join("")}</select>
+      <button onclick="D.phases[${i}].matches.splice(${j},1);bat()">Match löschen</button></div>
+      <div class="r"><span class="mu">${m.type==="undefended"?"Angreifer":"Seite A"}:</span> ${side(i,j,"a")}</div>
+      ${m.type==="undefended"?"":`<div class="r"><span class="mu">vs Seite B:</span> ${side(i,j,"b")}</div>`}
+      <input value="${esc(m.note)}" oninput="M(${i},${j}).note=this.value" placeholder="Notiz (z. B. Termin, nachgetragen)"></div>`};
+  const phase=(ph,i)=>{
+    const W=t=>ph.matches.map((m,j)=>[m,j]).filter(([m])=>(m.type==="undefended")===t);
+    const und=W(true),bt=W(false),at=ph.attacks||{};
+    const wins=CF().map(f=>{const n=ph.matches.filter(m=>m.winner===f.id).length;return n?`<span>${fi(f)} ${n}</span>`:""}).filter(Boolean).join(" ");
+    const atk=CF().map(f=>a?`<label>${fi(f)} <input type="number" min="0" style="width:4.5rem" value="${+at[f.id]||0}" oninput="(D.phases[${i}].attacks||(D.phases[${i}].attacks={}))['${f.id}']=+this.value||0"></label>`:`<span title="${esc(f.name)}">${fi(f)} ${+at[f.id]||0}</span>`).join(" ");
+    return `<section class="card"><div class="phh">`+
+      (a?`<input value="${esc(ph.name)}" style="width:12rem" oninput="D.phases[${i}].name=this.value" placeholder="Phase"><input value="${esc(ph.note)}" style="width:auto;flex:1" oninput="D.phases[${i}].note=this.value" placeholder="Status (z. B. Last Call 17.11 – geschlossen)">
+        <button onclick="if(confirm('Phase „'+D.phases[${i}].name+'“ löschen?')){D.phases.splice(${i},1);bat()}">Phase löschen</button>`:
+       `<h2>${esc(ph.name)}</h2>${ph.note?`<span class="mu">${esc(ph.note)}</span>`:""}`)+`</div>`+
+      (a||Object.keys(at).length?`<p><b>Noch verfügbare Angriffe:</b> ${atk}</p>`:"")+
+      (wins&&!a?`<p><b>Siege:</b> ${wins}</p>`:"")+
+      (und.length?`<h3>Unverteidigt</h3>${und.map(([m,j])=>row(m,i,j)).join("")}`:"")+
+      (bt.length?`<h3>Schlachten / Spieltermine</h3>${bt.map(([m,j])=>row(m,i,j)).join("")}`:"")+
+      (ph.matches.length?"":`<p class="mu">Noch keine Matches.</p>`)+
+      (a?`<p><button onclick="D.phases[${i}].matches.push({type:'battle',planet:'',primary:false,a:[],b:[],winner:null,note:''});bat()">+ Match</button></p>`:"")+`</section>`};
+  $("#bat").innerHTML=`<h2 style="color:var(--gold);margin-top:0">Schlachten</h2><p class="mu">🔥 = Primärschlag · [?] = Ergebnis offen · neueste Phase oben</p>`+
+    (a?`<p><button onclick="D.phases.unshift({name:'Phase '+(D.phases.length+1),note:'',attacks:{},matches:[]});bat()">+ Neue Phase</button></p>`:"")+
+    (P.length?P.map(phase).join(""):`<p class="mu">Noch keine Schlachten eingetragen.</p>`);
+}
+function map(){
+  $("#mi").src=D.map.image;
+  $("#pl").innerHTML=D.planets.map(p=>{
+    const f=F(p.owner),n=f?p.strength:0;
+    return `<button class="pb ${(hl&&p.owner!==hl)||(CS&&p.sector!==CS.id)?"dim":""}" style="left:${p.x}%;top:${p.y}%" data-id="${p.id}" aria-label="${esc(p.name)}" title="${esc(p.name)} (${esc(S(p.sector))}) – ${f?esc(f.name)+" "+n+"/3":"Neutral"}">
+    <span class="ic">${f?(fi(f,"")+" ").repeat(n):""}</span>${D.map.showLabels?`<span class="nm">${esc(p.name)}</span>`:""}</button>`}).join("");
+}
+function legend(){
+  $("#lg").innerHTML=CF().map(f=>`<button class="${hl===f.id?"on":""}" onclick="hl=hl==='${f.id}'?null:'${f.id}';map();legend()">${fi(f)} ${esc(f.name)}</button>`).join("")+
+  `<span class="mu">Neutral = ohne Symbol · Symbole = Einfluss 1–3 · Sektoren: ${D.sectors.map(s=>`<a class="sk" href="#sektor-${s.id}">${esc(s.name)}</a>`).join(", ")}</span>`;
+}
+function stats(f){const ps=D.planets.filter(p=>p.owner===f.id),i=D.factions.indexOf(f);
+  return `${ps.length} Planeten · `+(admin?`<input type="number" min="0" style="width:5rem" value="${+f.vp||0}" oninput="D.factions[${i}].vp=+this.value||0" aria-label="Siegpunkte">`:`${+f.vp||0}`)+` Siegpunkte`}
+function fac(){
+  $("#fac").innerHTML=D.factions.map(f=>`<section class="card" style="border-color:${f.color}"><h2 style="color:${f.color}">${fi(f)} ${esc(f.name)}</h2><div class="mu">${f.leader?"Leiten das Spiel":f.mercenary?"Springen bei Bedarf ein · kontrollieren keine Planeten":stats(f)}</div>`+
+  D.players.map((p,i)=>p.faction!==f.id?"":admin?
+   `<div class="pl"><input class="n" value="${esc(p.name)}" oninput="D.players[${i}].name=this.value" placeholder="Name"><input value="${esc(p.army)}" oninput="D.players[${i}].army=this.value" placeholder="Armee">
+    ${FL.map(([k,e,t])=>`<label title="${t}">${e}<input type="checkbox" style="width:auto" ${p[k]?"checked":""} onchange="D.players[${i}].${k}=this.checked"></label>`).join("")}
+    <button onclick="delP(${i})">✕</button></div>`:
+   `<div class="pl"><span class="n"><b>${esc(p.name)}</b><br><span class="mu">${esc(p.army)}</span></span><span class="fl">${FL.map(([k,e,t])=>`<span class="${p[k]?"on":""}" title="${t}${p[k]?"":" (nein)"}" role="img" aria-label="${t}: ${p[k]?"ja":"nein"}">${e}</span>`).join("")}</span></div>`).join("")+
+  (admin?`<button onclick="D.players.push({id:'p'+Date.now().toString(36),name:'',faction:'${f.id}',army:'',field:false,mobile:false,rules:false,tgm:false});fac()">+ Spieler</button>`:"")+`</section>`).join("");
+}
+function route(){
+  const h=location.hash.slice(1),V={fraktionen:["#fac","grid","#tf"],verbesserungen:["#imp","block","#ti"],schlachten:["#bat","block","#tb"]},isM=!V[h];
+  for(const k in V){$(V[k][0]).style.display=k===h?V[k][1]:"none";$(V[k][2]).classList.toggle("on",k===h)}
+  $("#vp").style.display=$("#lg").style.display=isM?"":"none";$("#tk").classList.toggle("on",isM);
+  if(isM)apply();if(h==="verbesserungen")imp();if(h==="schlachten")bat();
+  const p=h.startsWith("planet-")&&D.planets.find(p=>p.id===h.slice(7));
+  const s=h.startsWith("sektor-")&&D.sectors.find(s=>s.id===h.slice(7));
+  CS=s||null;map();
+  if(p){CP=p;detail()}else if(s)sector();else $("#dp").classList.remove("open");
+}
+function sector(){
+  const s=CS,ps=D.planets.filter(p=>p.sector===s.id);
+  const ctl=CF().map(f=>{const q=ps.filter(p=>p.owner===f.id);return q.length?`<div>${fi(f)} ${esc(f.name)}: ${q.length} Planeten · ${q.reduce((a,p)=>a+p.strength,0)} Einfluss</div>`:""}).join("")||"<div>Kein Planet besetzt.</div>";
+  $("#dp").innerHTML=`<button onclick="location.hash=''">← Zurück zur Karte</button>
+  <h2>${esc(s.name)}</h2><div class="mu">Sektor · ${ps.length} Planeten</div>
+  <h3>Bonus</h3>
+  ${admin?`<div class="card"><textarea rows="4" oninput="CS.bonus=this.value" placeholder="Bonus für die Kontrolle des Sektors">${esc(s.bonus)}</textarea></div>`:
+   `<div class="card">${esc(s.bonus||"Kein Bonus eingetragen.").replace(/\n/g,"<br>")}</div>`}
+  <h3>Kontrolle</h3><div class="card">${ctl}</div>
+  <h3>Planeten</h3><div class="card">${ps.map(p=>{const f=F(p.owner);return `<div><a class="sk" href="#planet-${p.id}">${esc(p.name)}</a> <span class="mu">– ${f?esc(f.name)+" "+p.strength+"/3":"Neutral"}</span></div>`}).join("")}</div>`;
+  $("#dp").classList.add("open");
+}
+function detail(){
+  const p=CP,f=F(p.owner),a=admin;
+  const fo=CF().map(x=>`<option value="${x.id}" ${x.id===p.owner?"selected":""}>${esc(x.name)}</option>`).join("");
+  $("#dp").innerHTML=`<button onclick="location.hash=''">← Zurück zur Karte</button>
+  <h2>${esc(p.name)}</h2><div class="mu">Sektor: <a class="sk" href="#sektor-${p.sector}">${esc(S(p.sector))}</a></div>
+  <p>${f?`${(fi(f)+" ").repeat(p.strength)} ${esc(f.name)} (Einfluss ${p.strength}/3)`:"Neutral – gehört niemandem"}</p>
+  ${a?`<div class="card">Besitzer <select onchange="setO(this.value)"><option value="">Neutral</option>${fo}</select>
+   Stärke <select onchange="setS(+this.value)">${[0,1,2,3].map(n=>`<option ${n===p.strength?"selected":""}>${n}</option>`).join("")}</select></div>`:""}
+  <h3>Eigenschaften</h3>
+  ${p.properties.map((q,i)=>a?`<div class="card"><input value="${esc(q.title)}" oninput="CP.properties[${i}].title=this.value" placeholder="Titel"><textarea rows="3" oninput="CP.properties[${i}].text=this.value">${esc(q.text)}</textarea><button onclick="CP.properties.splice(${i},1);detail()">✕</button></div>`:
+   `<div class="card"><h3>${esc(q.title)}</h3>${esc(q.text)}</div>`).join("")}
+  ${a?`<button onclick="CP.properties.push({title:'',text:''});detail()">+ Eigenschaft</button>`:""}
+  <h3>Verlauf</h3>
+  ${p.history.map((h,i)=>a?`<div class="card"><input value="${esc(h.date)}" oninput="CP.history[${i}].date=this.value" placeholder="Datum / Runde"><input value="${esc(h.title)}" oninput="CP.history[${i}].title=this.value" placeholder="Titel"><textarea rows="4" oninput="CP.history[${i}].text=this.value">${esc(h.text)}</textarea>
+    <div class="imgs">${h.images.map((u,j)=>`<span><img src="${u}" alt=""><button onclick="CP.history[${i}].images.splice(${j},1);detail()">✕</button></span>`).join("")}</div>
+    <input type="file" accept="image/*" onchange="upl(${i},this)"><button onclick="CP.history.splice(${i},1);detail()">Eintrag löschen</button></div>`:
+   `<div class="card"><div class="mu">${esc(h.date)}</div><h3>${esc(h.title)}</h3>${esc(h.text).replace(/\n/g,"<br>")}<div class="imgs">${h.images.map(u=>`<img loading="lazy" src="${u}" alt="Bild zu ${esc(h.title)}" onclick="zoom(this.src)">`).join("")}</div></div>`).join("")}
+  ${a?`<button onclick="CP.history.unshift({date:'',title:'',text:'',images:[]});detail()">+ Verlaufseintrag</button>`:""}`;
+  $("#dp").classList.add("open");
+}
+function setO(o){CP.owner=o||null;CP.strength=o?Math.max(1,CP.strength):0;detail();map();fac()}
+function setS(n){CP.strength=n;if(!n)CP.owner=null;else if(!CP.owner)CP.owner=CF()[0].id;detail();map();fac()}
+function zoom(s){$("#lb img").src=s;$("#lb").style.display="flex"}
+async function login(){
+  if(!API)return alert("Admin-Modus benötigt die Worker-URL (siehe README).");
+  const x=prompt("Admin-Passwort");if(!x)return;
+  let r;try{r=await fetch(API+"/auth",{method:"POST",headers:{"X-Admin-Password":x}})}
+  catch(e){return alert("Server nicht erreichbar. Bitte Internetverbindung und Worker-URL prüfen.")}
+  if(r.status===401)return alert("Falsches Passwort. Bitte erneut versuchen.");
+  if(!r.ok){let m="";try{m=(await r.json()).error||""}catch(e){}return alert("Anmeldung fehlgeschlagen (Fehler "+r.status+"). "+(m||"Worker-Einrichtung prüfen."))}
+  pw=x;sessionStorage.setItem("pw",x);admin=true;$("#bar").style.display="flex";all();
+}
+function logout(){
+  if(!confirm("Abmelden? Nicht gespeicherte Änderungen gehen verloren."))return;
+  sessionStorage.removeItem("pw");location.reload();
+}
+function backup(){
+  const d=new Date(),ts=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"_"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
+  const txt="// Backup der Kampagnendaten vom "+d.toLocaleString("de-DE")+"\n// Zum Wiederherstellen: Datei in data.js umbenennen (siehe README)\nwindow.DATA="+JSON.stringify(D,null,1)+";\n";
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/javascript"}));
+  a.download="data-backup_"+ts+".js";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function save(){
+  let r;try{r=await fetch(API+"/data",{method:"PUT",headers:{"X-Admin-Password":pw,"Content-Type":"application/json"},body:JSON.stringify(D)})}
+  catch(e){return alert("Server nicht erreichbar – nicht gespeichert.")}
+  alert(r.ok?"Gespeichert.":r.status===401?"Passwort ungültig – bitte neu anmelden. Nicht gespeichert.":"Fehler beim Speichern ("+r.status+").");if(r.ok)all();
+}
+function upl(i,inp){
+  const file=inp.files[0];if(!file)return;
+  const im=new Image();im.onload=()=>{
+    const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    c.toBlob(async b=>{const r=await fetch(API+"/img",{method:"POST",headers:{"X-Admin-Password":pw,"Content-Type":"image/jpeg"},body:b});
+      if(r.ok){CP.history[i].images.push((await r.json()).url);detail()}else alert("Upload fehlgeschlagen.")},"image/jpeg",.8)};
+  im.src=URL.createObjectURL(file);
+}
+// Zoom & Verschieben (Maus, Touch, Pinch)
+const vp=$("#vp"),mp=$("#map"),ptr=new Map();let moved=0,last=0;
+const fit=()=>{const im=$("#mi");if(im.naturalWidth&&vp.clientWidth)vp.style.height=Math.min(innerHeight-110,vp.clientWidth*im.naturalHeight/im.naturalWidth)+"px"};
+const apply=()=>{fit();const w=vp.clientWidth,h=vp.clientHeight,mh=mp.offsetHeight*v.s;
+  v.x=Math.min(0,Math.max(v.x,w-w*v.s));v.y=mh<=h?(h-mh)/2:Math.min(0,Math.max(v.y,h-mh));
+  mp.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.s})`};
+function zoomAt(f,cx,cy){const n=Math.min(6,Math.max(1,v.s*f)),r=n/v.s;v.x=cx-(cx-v.x)*r;v.y=cy-(cy-v.y)*r;v.s=n;apply()}
+vp.addEventListener("wheel",e=>{e.preventDefault();const b=vp.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-b.left,e.clientY-b.top)},{passive:false});
+vp.addEventListener("pointerdown",e=>{ptr.set(e.pointerId,e);moved=0;last=0});
+vp.addEventListener("pointermove",e=>{
+  if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
+  if(ptr.size===1){v.x+=e.clientX-o.clientX;v.y+=e.clientY-o.clientY;moved+=Math.abs(e.movementX||1)+Math.abs(e.movementY||0);apply()}
+  ptr.set(e.pointerId,e);
+  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),r=vp.getBoundingClientRect();
+    if(last)zoomAt(d/last,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top);last=d;moved=99}});
+["pointerup","pointercancel","pointerleave"].forEach(t=>vp.addEventListener(t,e=>{ptr.delete(e.pointerId);last=0}));
+vp.addEventListener("click",e=>{if(moved>=6)return;const b=e.target.closest(".pb");
+  if(b)location.hash="planet-"+b.dataset.id;else if($("#dp").classList.contains("open"))location.hash=""});
+$("#mi").addEventListener("load",apply);addEventListener("resize",apply);addEventListener("hashchange",()=>D&&route());
+document.addEventListener("keydown",e=>{if(e.key==="Escape")location.hash=""});
+load();
+</script>
+</body>
+</html>
