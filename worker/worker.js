@@ -3,7 +3,12 @@
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    const cors = {"Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*","Access-Control-Allow-Headers": "Content-Type,X-Admin-Password","Access-Control-Allow-Methods": "GET,PUT,POST,OPTIONS"};
+    // CORS: ALLOWED_ORIGIN = erlaubte Adresse(n) der Website, mehrere mit Komma getrennt (z. B. "https://name.github.io").
+    // Nicht gesetzt = alle Seiten dürfen lesen (wie bisher).
+    const allowed = (env.ALLOWED_ORIGIN || "*").split(",").map(s => s.trim()).filter(Boolean);
+    const origin = req.headers.get("Origin") || "";
+    const allowOrigin = allowed.includes("*") ? "*" : (allowed.includes(origin) ? origin : allowed[0]);
+    const cors = {"Access-Control-Allow-Origin": allowOrigin, "Vary": "Origin", "Access-Control-Allow-Headers": "Content-Type,X-Admin-Password", "Access-Control-Allow-Methods": "GET,PUT,POST,OPTIONS"};
     const json = (b, s = 200) => new Response(JSON.stringify(b), {status: s, headers: {...cors, "Content-Type": "application/json"}});
     if (req.method === "OPTIONS") return new Response(null, {headers: cors});
     // Einrichtungsfehler klar melden statt "falsches Passwort" / Absturz
@@ -17,7 +22,11 @@ export default {
     // Passwort: bevorzugt aus dem Secret ADMIN_PASSWORD, sonst aus dem KV-Eintrag mit Schlüssel "ADMIN_PASSWORD"
     const PW = env.ADMIN_PASSWORD || (await env.KV.get("ADMIN_PASSWORD"));
     if (!PW) return json({error: "Passwort fehlt: Secret ADMIN_PASSWORD oder KV-Eintrag ADMIN_PASSWORD anlegen."}, 500);
-    const ok = (req.headers.get("X-Admin-Password") || "").trim() === String(PW).trim();
+    // Vergleich in konstanter Zeit (über SHA-256-Hashes gleicher Länge), damit die Antwortzeit nichts über das Passwort verrät
+    const enc = new TextEncoder();
+    const [h1, h2] = await Promise.all([(req.headers.get("X-Admin-Password") || "").trim(), String(PW).trim()]
+      .map(s => crypto.subtle.digest("SHA-256", enc.encode(s))));
+    const ok = crypto.subtle.timingSafeEqual(h1, h2);
     if (!ok) return json({error: "unauthorized"}, 401);
     if (u.pathname === "/auth") return json({ok: true});
     if (u.pathname === "/data" && req.method === "PUT") { await env.KV.put("data", await req.text()); return json({ok: true}); }

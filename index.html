@@ -90,7 +90,13 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const F=id=>D.factions.find(f=>f.id===id), S=id=>(D.sectors.find(s=>s.id===id)||{}).name;
 const FL=[["field","🎲","Spielfeld"],["mobile","🚗","Mobil"],["rules","📜","Regelerfahren"],["tgm",'<img class="fi" src="assets/icons/TGM.webp" alt="">',"TGM Mitgliedschaft als Spielort"]];
 const CF=()=>D.factions.filter(f=>!f.mercenary&&!f.leader); // Fraktionen, die Planeten kontrollieren können
-const fi=(f,c="fi")=>f&&f.icon?`<img class="${c}" src="${f.icon}" alt="${esc(f.name)}">`:"";
+// Härtung: Werte aus den Daten nur geprüft/escaped in HTML einsetzen
+const jsq=s=>esc(JSON.stringify(String(s??""))); // String in onclick-Attributen
+const col=c=>/^#[0-9a-f]{3,8}$/i.test(String(c??""))?c:"#888"; // nur Hex-Farben
+const url=u=>{u=String(u??"").trim();return /^https:\/\//i.test(u)||!/^[a-z][a-z0-9+.-]*:/i.test(u)?esc(u):""}; // nur https oder relative Pfade
+const num=n=>Number.isFinite(+n)?+n:0;
+const st=p=>Math.max(0,Math.min(3,Math.floor(num(p.strength)))); // Einfluss 0–3
+const fi=(f,c="fi")=>f&&f.icon?`<img class="${c}" src="${url(f.icon)}" alt="${esc(f.name)}">`:"";
 
 async function load(){
   let r=null;
@@ -117,11 +123,11 @@ function imp(){
   const I=D.improvements;
   const add=(k,have)=>`<select onchange="if(this.value){D.improvements[${k}].players.push(this.value);imp()}"><option value="">+ Spieler hinzufügen…</option>`+
     D.factions.map(f=>{const ps=D.players.filter(p=>p.faction===f.id&&!have.includes(p.id));
-      return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${p.id}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+`</select>`;
+      return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+`</select>`;
   const rows=I.map((m,k)=>{const ps=m.players.map(PI).filter(Boolean);
     return admin?`<tr><td><input value="${esc(m.title)}" oninput="D.improvements[${k}].title=this.value" placeholder="Verbesserung"></td>
       <td><textarea rows="3" oninput="D.improvements[${k}].text=this.value" placeholder="Beschreibung">${esc(m.text)}</textarea></td>
-      <td>${ps.map(p=>chip(p,`<button title="Entfernen" onclick="D.improvements[${k}].players=D.improvements[${k}].players.filter(x=>x!=='${p.id}');imp()">✕</button>`)).join("")}<div>${add(k,m.players)}</div></td>
+      <td>${ps.map(p=>chip(p,`<button title="Entfernen" onclick="D.improvements[${k}].players=D.improvements[${k}].players.filter(x=>x!==${jsq(p.id)});imp()">✕</button>`)).join("")}<div>${add(k,m.players)}</div></td>
       <td><button title="Verbesserung löschen" onclick="D.improvements.splice(${k},1);imp()">✕</button></td></tr>`:
      `<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.text).replace(/\n/g,"<br>")}</td><td>${ps.map(p=>chip(p)).join("")||'<span class="mu">–</span>'}</td></tr>`}).join("");
   $("#imp").innerHTML=`<h2 style="color:var(--gold);margin-top:0">Verbesserungen</h2>`+
@@ -144,18 +150,18 @@ function bat(){
     const ch=arr.map((x,k)=>{const p=PP(x);return p?chip(p,a?`<button title="Entfernen" onclick="M(${i},${j}).${s}.splice(${k},1);bat()">✕</button>`:""):""}).join(" & ");
     return ch+(a?` <select onchange="addPart(${i},${j},'${s}',this.value)"><option value="">+ Teilnehmer…</option>`+
       D.factions.map(f=>{const ps=D.players.filter(p=>p.faction===f.id&&!ids.includes(p.id));
-        return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${p.id}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+
+        return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+
       `<option value="?">Andere(r)… (Name eingeben)</option></select>`:"")};
-  const res=m=>{const f=F(m.winner);return f?`<span class="res" style="border-color:${f.color};color:${f.color}">${fi(f)} Sieg</span>`:`<span class="res">[?] offen</span>`};
-  const row=(m,i,j)=>{const p=pl(m.planet),where=p?`<a class="sk" href="#planet-${p.id}">${esc(p.name)}</a>`:"?";
+  const res=m=>{const f=F(m.winner);return f?`<span class="res" style="border-color:${col(f.color)};color:${col(f.color)}">${fi(f)} Sieg</span>`:`<span class="res">[?] offen</span>`};
+  const row=(m,i,j)=>{const p=pl(m.planet),where=p?`<a class="sk" href="#planet-${esc(p.id)}">${esc(p.name)}</a>`:"?";
     if(!a)return `<div class="mt">${res(m)} <b>${where}</b>${m.primary?" 🔥":""}: ${side(i,j,"a")} `+
       (m.type==="undefended"?`<span class="mu">${m.a.length>1?"greifen":"greift"} ${p&&!p.owner?"die neutrale Welt":"die unverteidigte Welt"} an</span>`:`<span class="mu">vs</span> ${side(i,j,"b")}`)+
       (m.note?` <span class="mu">· ${esc(m.note)}</span>`:"")+`</div>`;
     return `<div class="mta"><div class="r">
       <select onchange="M(${i},${j}).type=this.value;bat()"><option value="battle" ${m.type!=="undefended"?"selected":""}>Schlacht</option><option value="undefended" ${m.type==="undefended"?"selected":""}>Unverteidigt</option></select>
-      <select onchange="M(${i},${j}).planet=this.value"><option value="">– Planet –</option>${D.planets.map(q=>`<option value="${q.id}" ${q.id===m.planet?"selected":""}>${esc(q.name)}</option>`).join("")}</select>
+      <select onchange="M(${i},${j}).planet=this.value"><option value="">– Planet –</option>${D.planets.map(q=>`<option value="${esc(q.id)}" ${q.id===m.planet?"selected":""}>${esc(q.name)}</option>`).join("")}</select>
       <label><input type="checkbox" style="width:auto" ${m.primary?"checked":""} onchange="M(${i},${j}).primary=this.checked"> 🔥 Primärschlag</label>
-      <select onchange="M(${i},${j}).winner=this.value||null"><option value="">[?] offen</option>${CF().map(f=>`<option value="${f.id}" ${f.id===m.winner?"selected":""}>Sieg: ${esc(f.name)}</option>`).join("")}</select>
+      <select onchange="M(${i},${j}).winner=this.value||null"><option value="">[?] offen</option>${CF().map(f=>`<option value="${esc(f.id)}" ${f.id===m.winner?"selected":""}>Sieg: ${esc(f.name)}</option>`).join("")}</select>
       <button onclick="D.phases[${i}].matches.splice(${j},1);bat()">Match löschen</button></div>
       <div class="r"><span class="mu">${m.type==="undefended"?"Angreifer":"Seite A"}:</span> ${side(i,j,"a")}</div>
       ${m.type==="undefended"?"":`<div class="r"><span class="mu">vs Seite B:</span> ${side(i,j,"b")}</div>`}
@@ -164,7 +170,7 @@ function bat(){
     const W=t=>ph.matches.map((m,j)=>[m,j]).filter(([m])=>(m.type==="undefended")===t);
     const und=W(true),bt=W(false),at=ph.attacks||{};
     const wins=CF().map(f=>{const n=ph.matches.filter(m=>m.winner===f.id).length;return n?`<span>${fi(f)} ${n}</span>`:""}).filter(Boolean).join(" ");
-    const atk=CF().map(f=>a?`<label>${fi(f)} <input type="number" min="0" style="width:4.5rem" value="${+at[f.id]||0}" oninput="(D.phases[${i}].attacks||(D.phases[${i}].attacks={}))['${f.id}']=+this.value||0"></label>`:`<span title="${esc(f.name)}">${fi(f)} ${+at[f.id]||0}</span>`).join(" ");
+    const atk=CF().map(f=>a?`<label>${fi(f)} <input type="number" min="0" style="width:4.5rem" value="${+at[f.id]||0}" oninput="(D.phases[${i}].attacks||(D.phases[${i}].attacks={}))[${jsq(f.id)}]=+this.value||0"></label>`:`<span title="${esc(f.name)}">${fi(f)} ${+at[f.id]||0}</span>`).join(" ");
     return `<section class="card"><div class="phh">`+
       (a?`<input value="${esc(ph.name)}" style="width:12rem" oninput="D.phases[${i}].name=this.value" placeholder="Phase"><input value="${esc(ph.note)}" style="width:auto;flex:1" oninput="D.phases[${i}].note=this.value" placeholder="Status (z. B. Last Call 17.11 – geschlossen)">
         <button onclick="if(confirm('Phase „'+D.phases[${i}].name+'“ löschen?')){D.phases.splice(${i},1);bat()}">Phase löschen</button>`:
@@ -183,9 +189,9 @@ function map(){
   $("#mi").src=D.map.image;
   const SL=D.map.sectorLabels||{}; // klickbare Sektornamen auf dem Kartenbild
   $("#pl").innerHTML=D.sectors.filter(s=>SL[s.id]).map(s=>{const l=SL[s.id];
-    return `<button class="sb ${CS&&CS.id===s.id?"on":""}" style="left:${l.x}%;top:${l.y}%;width:${l.w}%" data-sec="${s.id}" aria-label="Sektor ${esc(s.name)}" title="Sektor ${esc(s.name)}"></button>`}).join("")+
+    return `<button class="sb ${CS&&CS.id===s.id?"on":""}" style="left:${num(l.x)}%;top:${num(l.y)}%;width:${num(l.w)}%" data-sec="${esc(s.id)}" aria-label="Sektor ${esc(s.name)}" title="Sektor ${esc(s.name)}"></button>`}).join("")+
   D.planets.map(p=>{
-    const f=F(p.owner),n=f?p.strength:0;
+    const f=F(p.owner),n=f?st(p):0;
     // offene Schlachten (ohne Sieger) auf diesem Planeten + angreifende Fraktionen.
     // Verteidiger = Besitzer des Planeten, wird nicht angezeigt. Angreifer: Seite A ohne Besitzer, sonst Seite B ohne Besitzer.
     const ob=(D.phases||[]).flatMap(ph=>ph.matches).filter(m=>m.planet===p.id&&!m.winner);
@@ -193,23 +199,23 @@ function map(){
     const atk=[...new Set(ob.flatMap(m=>{const r=fs(m,"a");return r.length?r:fs(m,"b")}))];
     const bt=ob.length?`<span class="bt">⚔️${atk.map(id=>fi(F(id),"")).join("")}</span>`:"";
     const bs=ob.length?` · ⚔️ Schlacht offen – Angreifer: ${atk.map(id=>esc((F(id)||{}).name)).join(", ")||"?"}`:"";
-    return `<button class="pb ${(hl&&p.owner!==hl&&!atk.includes(hl))||(CS&&p.sector!==CS.id)?"dim":""}" style="left:${p.x}%;top:${p.y}%" data-id="${p.id}" aria-label="${esc(p.name)}${ob.length?", Schlacht offen":""}" title="${esc(p.name)} (${esc(S(p.sector))}) – ${f?esc(f.name)+" "+n+"/3":"Neutral"}${bs}">
+    return `<button class="pb ${(hl&&p.owner!==hl&&!atk.includes(hl))||(CS&&p.sector!==CS.id)?"dim":""}" style="left:${num(p.x)}%;top:${num(p.y)}%" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${ob.length?", Schlacht offen":""}" title="${esc(p.name)} (${esc(S(p.sector))}) – ${f?esc(f.name)+" "+n+"/3":"Neutral"}${bs}">
     <span class="ic">${f?(fi(f,"")+" ").repeat(n):""}</span>${bt}${D.map.showLabels?`<span class="nm">${esc(p.name)}</span>`:""}</button>`}).join("");
 }
 function legend(){
-  $("#lg").innerHTML=CF().map(f=>`<button class="${hl===f.id?"on":""}" title="Planeten von ${esc(f.name)} und Planeten, die sie angreifen" onclick="hl=hl==='${f.id}'?null:'${f.id}';map();legend()">${fi(f)} ${esc(f.name)}</button>`).join("")+
-  `<span class="mu">Neutral = ohne Symbol · Symbole = Einfluss 1–3 · ⚔️ = offene Schlacht (mit Symbol der Angreifer) ·Sektoren: ${D.sectors.map(s=>`<a class="sk" href="#sektor-${s.id}">${esc(s.name)}</a>`).join(", ")}</span>`;
+  $("#lg").innerHTML=CF().map(f=>`<button class="${hl===f.id?"on":""}" title="Planeten von ${esc(f.name)} und Planeten, die sie angreifen" onclick="hl=hl===${jsq(f.id)}?null:${jsq(f.id)};map();legend()">${fi(f)} ${esc(f.name)}</button>`).join("")+
+  `<span class="mu">Neutral = ohne Symbol · Symbole = Einfluss 1–3 · ⚔️ = offene Schlacht (mit Symbol der Angreifer) ·Sektoren: ${D.sectors.map(s=>`<a class="sk" href="#sektor-${esc(s.id)}">${esc(s.name)}</a>`).join(", ")}</span>`;
 }
 function stats(f){const ps=D.planets.filter(p=>p.owner===f.id),i=D.factions.indexOf(f);
   return `${ps.length} Planeten · `+(admin?`<input type="number" min="0" style="width:5rem" value="${+f.vp||0}" oninput="D.factions[${i}].vp=+this.value||0" aria-label="Siegpunkte">`:`${+f.vp||0}`)+` Siegpunkte`}
 function fac(){
-  $("#fac").innerHTML=D.factions.map(f=>`<section class="card" style="border-color:${f.color}"><h2 style="color:${f.color}">${fi(f)} ${esc(f.name)}</h2><div class="mu">${f.leader?"Leiten das Spiel":f.mercenary?"Springen bei Bedarf ein · kontrollieren keine Planeten":stats(f)}</div>`+
+  $("#fac").innerHTML=D.factions.map(f=>`<section class="card" style="border-color:${col(f.color)}"><h2 style="color:${col(f.color)}">${fi(f)} ${esc(f.name)}</h2><div class="mu">${f.leader?"Leiten das Spiel":f.mercenary?"Springen bei Bedarf ein · kontrollieren keine Planeten":stats(f)}</div>`+
   D.players.map((p,i)=>p.faction!==f.id?"":admin?
    `<div class="pl"><input class="n" value="${esc(p.name)}" oninput="D.players[${i}].name=this.value" placeholder="Name"><input value="${esc(p.army)}" oninput="D.players[${i}].army=this.value" placeholder="Armee">
     ${FL.map(([k,e,t])=>`<label title="${t}">${e}<input type="checkbox" style="width:auto" ${p[k]?"checked":""} onchange="D.players[${i}].${k}=this.checked"></label>`).join("")}
     <button onclick="delP(${i})">✕</button></div>`:
    `<div class="pl"><span class="n"><b>${esc(p.name)}</b><br><span class="mu">${esc(p.army)}</span></span><span class="fl">${FL.map(([k,e,t])=>`<span class="${p[k]?"on":""}" title="${t}${p[k]?"":" (nein)"}" role="img" aria-label="${t}: ${p[k]?"ja":"nein"}">${e}</span>`).join("")}</span></div>`).join("")+
-  (admin?`<button onclick="D.players.push({id:'p'+Date.now().toString(36),name:'',faction:'${f.id}',army:'',field:false,mobile:false,rules:false,tgm:false});fac()">+ Spieler</button>`:"")+`</section>`).join("");
+  (admin?`<button onclick="D.players.push({id:'p'+Date.now().toString(36),name:'',faction:${jsq(f.id)},army:'',field:false,mobile:false,rules:false,tgm:false});fac()">+ Spieler</button>`:"")+`</section>`).join("");
 }
 function route(){
   const h=location.hash.slice(1),V={fraktionen:["#fac","grid","#tf"],verbesserungen:["#imp","block","#ti"],schlachten:["#bat","block","#tb"]},isM=!V[h];
@@ -223,33 +229,33 @@ function route(){
 }
 function sector(){
   const s=CS,ps=D.planets.filter(p=>p.sector===s.id);
-  const ctl=CF().map(f=>{const q=ps.filter(p=>p.owner===f.id);return q.length?`<div>${fi(f)} ${esc(f.name)}: ${q.length} Planeten · ${q.reduce((a,p)=>a+p.strength,0)} Einfluss</div>`:""}).join("")||"<div>Kein Planet besetzt.</div>";
+  const ctl=CF().map(f=>{const q=ps.filter(p=>p.owner===f.id);return q.length?`<div>${fi(f)} ${esc(f.name)}: ${q.length} Planeten · ${q.reduce((a,p)=>a+st(p),0)} Einfluss</div>`:""}).join("")||"<div>Kein Planet besetzt.</div>";
   $("#dp").innerHTML=`<button onclick="location.hash=''">← Zurück zur Karte</button>
   <h2>${esc(s.name)}</h2><div class="mu">Sektor · ${ps.length} Planeten</div>
   <h3>Bonus</h3>
   ${admin?`<div class="card"><textarea rows="4" oninput="CS.bonus=this.value" placeholder="Bonus für die Kontrolle des Sektors">${esc(s.bonus)}</textarea></div>`:
    `<div class="card">${esc(s.bonus||"Kein Bonus eingetragen.").replace(/\n/g,"<br>")}</div>`}
   <h3>Kontrolle</h3><div class="card">${ctl}</div>
-  <h3>Planeten</h3><div class="card">${ps.map(p=>{const f=F(p.owner);return `<div><a class="sk" href="#planet-${p.id}">${esc(p.name)}</a> <span class="mu">– ${f?esc(f.name)+" "+p.strength+"/3":"Neutral"}</span></div>`}).join("")}</div>`;
+  <h3>Planeten</h3><div class="card">${ps.map(p=>{const f=F(p.owner);return `<div><a class="sk" href="#planet-${esc(p.id)}">${esc(p.name)}</a> <span class="mu">– ${f?esc(f.name)+" "+st(p)+"/3":"Neutral"}</span></div>`}).join("")}</div>`;
   $("#dp").classList.add("open");
 }
 function detail(){
   const p=CP,f=F(p.owner),a=admin;
-  const fo=CF().map(x=>`<option value="${x.id}" ${x.id===p.owner?"selected":""}>${esc(x.name)}</option>`).join("");
+  const fo=CF().map(x=>`<option value="${esc(x.id)}" ${x.id===p.owner?"selected":""}>${esc(x.name)}</option>`).join("");
   $("#dp").innerHTML=`<button onclick="location.hash=''">← Zurück zur Karte</button>
-  <h2>${esc(p.name)}</h2><div class="mu">Sektor: <a class="sk" href="#sektor-${p.sector}">${esc(S(p.sector))}</a></div>
-  <p>${f?`${(fi(f)+" ").repeat(p.strength)} ${esc(f.name)} (Einfluss ${p.strength}/3)`:"Neutral – gehört niemandem"}</p>
+  <h2>${esc(p.name)}</h2><div class="mu">Sektor: <a class="sk" href="#sektor-${esc(p.sector)}">${esc(S(p.sector))}</a></div>
+  <p>${f?`${(fi(f)+" ").repeat(st(p))} ${esc(f.name)} (Einfluss ${st(p)}/3)`:"Neutral – gehört niemandem"}</p>
   ${a?`<div class="card">Besitzer <select onchange="setO(this.value)"><option value="">Neutral</option>${fo}</select>
-   Stärke <select onchange="setS(+this.value)">${[0,1,2,3].map(n=>`<option ${n===p.strength?"selected":""}>${n}</option>`).join("")}</select></div>`:""}
+   Stärke <select onchange="setS(+this.value)">${[0,1,2,3].map(n=>`<option ${n===st(p)?"selected":""}>${n}</option>`).join("")}</select></div>`:""}
   <h3>Eigenschaften</h3>
   ${p.properties.map((q,i)=>a?`<div class="card"><input value="${esc(q.title)}" oninput="CP.properties[${i}].title=this.value" placeholder="Titel"><textarea rows="3" oninput="CP.properties[${i}].text=this.value">${esc(q.text)}</textarea><label><input type="checkbox" style="width:auto" ${q.struck?"checked":""} onchange="CP.properties[${i}].struck=this.checked"> durchgestrichen (nicht mehr gültig)</label> <button onclick="CP.properties.splice(${i},1);detail()">✕</button></div>`:
    `<div class="card${q.struck?" st":""}"${q.struck?' title="Nicht mehr gültig"':""}><h3>${esc(q.title)}</h3>${esc(q.text).replace(/\n/g,"<br>")}</div>`).join("")}
   ${a?`<button onclick="CP.properties.push({title:'',text:''});detail()">+ Eigenschaft</button>`:""}
   <h3>Verlauf</h3>
   ${p.history.map((h,i)=>a?`<div class="card"><input value="${esc(h.date)}" oninput="CP.history[${i}].date=this.value" placeholder="Datum / Runde"><input value="${esc(h.title)}" oninput="CP.history[${i}].title=this.value" placeholder="Titel"><textarea rows="4" oninput="CP.history[${i}].text=this.value">${esc(h.text)}</textarea>
-    <div class="imgs">${h.images.map((u,j)=>`<span><img src="${u}" alt=""><button onclick="CP.history[${i}].images.splice(${j},1);detail()">✕</button></span>`).join("")}</div>
+    <div class="imgs">${h.images.map((u,j)=>`<span><img src="${url(u)}" alt=""><button onclick="CP.history[${i}].images.splice(${j},1);detail()">✕</button></span>`).join("")}</div>
     <input type="file" accept="image/*" onchange="upl(${i},this)"><button onclick="CP.history.splice(${i},1);detail()">Eintrag löschen</button></div>`:
-   `<div class="card"><div class="mu">${esc(h.date)}</div><h3>${esc(h.title)}</h3>${esc(h.text).replace(/\n/g,"<br>")}<div class="imgs">${h.images.map(u=>`<img loading="lazy" src="${u}" alt="Bild zu ${esc(h.title)}" onclick="zoom(this.src)">`).join("")}</div></div>`).join("")}
+   `<div class="card"><div class="mu">${esc(h.date)}</div><h3>${esc(h.title)}</h3>${esc(h.text).replace(/\n/g,"<br>")}<div class="imgs">${h.images.map(u=>`<img loading="lazy" src="${url(u)}" alt="Bild zu ${esc(h.title)}" onclick="zoom(this.src)">`).join("")}</div></div>`).join("")}
   ${a?`<button onclick="CP.history.unshift({date:'',title:'',text:'',images:[]});detail()">+ Verlaufseintrag</button>`:""}`;
   $("#dp").classList.add("open");
 }
