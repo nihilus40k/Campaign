@@ -4,11 +4,11 @@ window.DATA={
   "image": "assets/Map.jpeg",
   "showLabels": false,
   "sectorLabels": {
-   "fw": {"x": 20, "y": 24.1, "w": 14},
+   "fw": {"x": 20.8, "y": 24.2, "w": 14},
    "sw": {"x": 20.9, "y": 49, "w": 18},
    "ah": {"x": 53.6, "y": 30, "w": 14},
    "ew": {"x": 88.7, "y": 44.3, "w": 19},
-   "pw": {"x": 55.8, "y": 89.8, "w": 16}
+   "pw": {"x": 57.4, "y": 89.8, "w": 16}
   }
  },
  "factions": [
