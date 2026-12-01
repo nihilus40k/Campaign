@@ -35,3 +35,10 @@ Die Lese-Daten kommen vom Worker, sobald dort gespeichert wurde. Danach hat `dat
   1. Backup-Datei in `data.js` umbenennen und die alte `data.js` ersetzen (Website neu hochladen).
   2. In Cloudflare unter *Storage & Databases → KV → Namespace* den Eintrag `data` löschen. Die Seite lädt dann die Daten aus `data.js`.
   3. Als Admin anmelden und **Speichern** klicken, damit die Daten wieder im Worker liegen.
+
+## Passwortschutz für Besucher
+- Die Seite zeigt zuerst eine Passwortabfrage. Das Passwort liegt im Worker als Secret **oder** KV-Eintrag `GENERAL_PASSWORD` (das Admin-Passwort funktioniert dort ebenfalls).
+- Nach der Anmeldung bekommt der Browser ein Zugangs-Token (optional „auf diesem Gerät angemeldet bleiben“). Daten (`/data`) und Bilder (`/img/…`) gibt der Worker nur mit gültigem Token heraus.
+- **Passwort ändern:** `GENERAL_PASSWORD` neu setzen → alle Geräte müssen sich neu anmelden.
+- `data.js` enthält nur noch die Karteneinstellungen, keine Spielerdaten. Alle Kampagnendaten liegen im Worker (Backup über „Backup herunterladen“ im Admin-Modus).
+- Öffentlich bleiben nur Seitencode, Kartenbild und Icons. Suchmaschinen werden per `noindex` und `robots.txt` ausgeschlossen.

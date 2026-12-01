@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>Kampagnenkarte</title>
 <style>
 :root{--bg:#0b0809;--pn:#171112;--gold:#c8a24a;--tx:#e8dfd0;--mu:#8d8374}
@@ -62,6 +63,11 @@ table.t{width:100%;border-collapse:collapse;min-width:560px}
 .mta .r{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}.mta select,.mta input:not([type]){width:auto}
 .res{border:1px solid #5a4a30;border-radius:3px;padding:0 .4rem;font-size:.85rem;color:var(--mu);white-space:nowrap}
 .res .fi{width:1.1rem}
+#imprint{display:none;padding:1rem}#imprint h3{color:var(--gold);margin:1rem 0 .2rem}#imprint p{margin:.2rem 0}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:1rem}
+#gate[hidden]{display:none}
+#gate form{width:min(420px,100%);background:var(--pn);border-color:var(--gold);display:grid;gap:.3rem}
+#gate h1{margin:0}#gate details{margin-top:.5rem;font-size:.9rem;max-height:40vh;overflow:auto}#gate details h2{font-size:1.1rem}
 #lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}
 #lb img{max-width:95%;max-height:95%}
 #bar{display:none;position:fixed;bottom:0;left:0;right:0;background:#2a1d10;padding:.5rem 1rem;z-index:8;gap:1rem;align-items:center}
@@ -84,7 +90,30 @@ footer{padding:.5rem 1rem;color:var(--mu);font-size:.8rem;display:flex;justify-c
 <aside id="dp" aria-live="polite"></aside>
 <div id="lb" onclick="this.style.display='none'"><img alt=""></div>
 <div id="bar"><b>Bearbeitungsmodus</b><button onclick="save()">Speichern</button><button onclick="location.reload()">Verwerfen</button><button onclick="backup()" style="margin-left:auto">Backup herunterladen</button><button onclick="logout()">Log Out</button></div>
-<footer><span>Inoffizielle Fan-Seite. Nicht mit Games Workshop verbunden.</span><a href="#" id="adm" onclick="admin?logout():login();return false" style="color:var(--mu)">Admin</a></footer>
+<div id="imprint"><div class="card" style="max-width:760px">
+ <h2 style="color:var(--gold);margin-top:0">Impressum &amp; Hinweise</h2>
+ <h3>Privates Projekt</h3>
+ <p>Diese Website ist ein rein privates Hobbyprojekt einer privaten Spielgruppe zur Organisation einer Tabletop-Kampagne. Sie ist passwortgeschützt, nur für die Mitspieler der Kampagne bestimmt und <b>nicht für die Öffentlichkeit</b> gedacht.</p>
+ <h3>Nicht kommerziell</h3>
+ <p>Mit dieser Website werden keine Einnahmen erzielt. Es gibt keine Werbung, keine Spenden und keinen Verkauf von Waren oder Dienstleistungen.</p>
+ <h3>Inhalte und Daten</h3>
+ <p>Alle Inhalte sind fiktiv bzw. dienen ausschließlich dem Spiel. Die Seite enthält <b>keine privaten oder vertraulichen Daten</b>: Mitspieler erscheinen nur mit Vornamen bzw. Spielnamen, ihrer Spielarmee und spielbezogenen Angaben. Wer nicht (mehr) aufgeführt werden möchte, wendet sich an die Spielleitung; der Eintrag wird dann entfernt.</p>
+ <h3>Keine Verbindung zu Games Workshop</h3>
+ <p>Diese Website ist inoffiziell und steht in keinerlei Verbindung zu Games Workshop Limited; sie wird von Games Workshop weder unterstützt noch genehmigt. Warhammer, Warhammer 40,000, 40K sowie alle zugehörigen Namen, Orte, Fraktionen, Figuren, Marken und Logos sind ® bzw. ™ und/oder © Games Workshop Limited. Eine Verletzung dieser Rechte ist nicht beabsichtigt.</p>
+ <h3>Kontakt</h3>
+ <p>Über die Spielleitung der Kampagne.</p>
+</div></div>
+<div id="gate" hidden><form class="card" id="gf" autocomplete="on">
+ <h1 style="margin:0 0 .3rem">Kampagnenkarte</h1>
+ <p class="mu" style="margin-top:0">Private Seite – nur für die Mitspieler der Kampagne.</p>
+ <label for="gpw">Passwort</label>
+ <input id="gpw" type="password" autocomplete="current-password" required>
+ <label class="mu" style="display:flex;gap:.4rem;align-items:center;margin:.5rem 0"><input id="grem" type="checkbox" style="width:auto" checked> Auf diesem Gerät angemeldet bleiben</label>
+ <button type="submit">Anmelden</button>
+ <p id="gmsg" role="alert" style="color:#e0786f;min-height:1.5em;margin:.5rem 0 0"></p>
+ <details><summary class="mu">Impressum &amp; Hinweise</summary><div id="gimp"></div></details>
+</form></div>
+<footer><span>Private, nicht-kommerzielle Fan-Seite. Nicht mit Games Workshop verbunden. · <a href="#impressum" style="color:var(--mu)">Impressum</a> · <a href="#" onclick="leave();return false" style="color:var(--mu)">Abmelden</a></span><a href="#" id="adm" onclick="admin?logout():login();return false" style="color:var(--mu)">Admin</a></footer>
 <script src="data.js"></script>
 <script>
 const API=(u=>u&&!/^https?:\/\//.test(u)?"https://"+u:u)("https://purple-rice-352e.richard-purk.workers.dev").replace(/\/+$/,""); // Hier die Cloudflare-Worker-URL eintragen (siehe README)
@@ -97,28 +126,43 @@ const CF=()=>D.factions.filter(f=>!f.mercenary&&!f.leader); // Fraktionen, die P
 // Härtung: Werte aus den Daten nur geprüft/escaped in HTML einsetzen
 const jsq=s=>esc(JSON.stringify(String(s??""))); // String in onclick-Attributen
 const col=c=>/^#[0-9a-f]{3,8}$/i.test(String(c??""))?c:"#888"; // nur Hex-Farben
-const url=u=>{u=String(u??"").trim();return /^https:\/\//i.test(u)||!/^[a-z][a-z0-9+.-]*:/i.test(u)?esc(u):""}; // nur https oder relative Pfade
+// Zugangs-Token für Besucher (vom Worker nach Eingabe des Passworts)
+let vt="";try{vt=localStorage.getItem("vt")||sessionStorage.getItem("vt")||""}catch(e){}
+const url=u=>{u=String(u??"").trim();if(!(/^https:\/\//i.test(u)||!/^[a-z][a-z0-9+.-]*:/i.test(u)))return ""; // nur https oder relative Pfade
+  if(API&&vt&&u.startsWith(API+"/img/"))u+=(u.includes("?")?"&":"?")+"t="+encodeURIComponent(vt); // geschützte Bilder mit Token laden
+  return esc(u)};
 const num=n=>Number.isFinite(+n)?+n:0;
 const st=p=>Math.max(0,Math.min(3,Math.floor(num(p.strength)))); // Einfluss 0–3
 const fi=(f,c="fi")=>f&&f.icon?`<img class="${c}" src="${url(f.icon)}" alt="${esc(f.name)}">`:"";
 
+// --- Passwortabfrage für Besucher ---
+function showGate(msg){$("#gate").hidden=false;$("#gmsg").textContent=msg||"";setTimeout(()=>$("#gpw").focus(),50)}
+function setVT(t,rem){vt=t||"";try{localStorage.removeItem("vt");sessionStorage.removeItem("vt");if(vt)(rem?localStorage:sessionStorage).setItem("vt",vt)}catch(e){}}
+$("#gimp").innerHTML=$("#imprint").innerHTML;
+$("#gf").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;$("#gmsg").textContent="";
+  try{const r=await fetch(API+"/view-login",{method:"POST",headers:{"X-View-Password":$("#gpw").value}});
+    if(r.status===401){$("#gmsg").textContent="Falsches Passwort.";$("#gpw").select();return}
+    if(!r.ok){let m="";try{m=(await r.json()).error||""}catch(x){}$("#gmsg").textContent="Anmeldung fehlgeschlagen ("+r.status+"). "+m;return}
+    setVT((await r.json()).token,$("#grem").checked);$("#gpw").value="";$("#gate").hidden=true;load();
+  }catch(x){$("#gmsg").textContent="Server nicht erreichbar. Bitte später erneut versuchen."}finally{b.disabled=false}});
+function leave(){setVT("");try{sessionStorage.removeItem("pw")}catch(e){}location.hash="";location.reload()}
+
 async function load(){
-  let r=null;
-  if(API){try{r=await(await fetch(API+"/data")).json()}catch(e){}}
-  D=r||window.DATA;
-  if(!D){$("#vp").innerHTML='<p style="padding:1rem">Daten konnten nicht geladen werden (data.js fehlt?).</p>';return}
+  if(!API)return showGate("Keine Worker-URL eingetragen (siehe README).");
+  if(!vt)return showGate();
+  let r;try{r=await fetch(API+"/data",{headers:{"X-View-Token":vt}})}catch(e){return showGate("Server nicht erreichbar. Bitte später erneut versuchen.")}
+  if(r.status===401){setVT("");return showGate("Bitte erneut anmelden.")}
+  if(!r.ok){let m="";try{m=(await r.json()).error||""}catch(e){}return showGate("Daten konnten nicht geladen werden ("+r.status+"). "+m)}
+  try{D=await r.json()}catch(e){D=null}
+  if(!D||!D.factions)return showGate("Im Worker sind noch keine Daten gespeichert.");
+  $("#gate").hidden=true;
   if(pw&&API)try{admin=(await fetch(API+"/auth",{method:"POST",headers:{"X-Admin-Password":pw}})).ok;if(!admin)sessionStorage.removeItem("pw")}catch(e){}
   $("#bar").style.display=admin?"flex":"none";
   if(window.DATA&&window.DATA.map)D.map=window.DATA.map; // Kartenbild immer aus data.js (Datei liegt bei der Website)
   // ältere Daten ohne IDs: feste IDs p1, p2, … (wie in data.js), damit Zuordnungen nicht bei jedem Laden wechseln
   D.players.forEach((p,i)=>{if(!p.id){let id="p"+(i+1);if(D.players.some(q=>q.id===id))id="p"+Date.now().toString(36)+i;p.id=id}});
-  D.improvements=D.improvements||[];
-  if(!D.phases){ // Schlachten aus data.js übernehmen, solange der Worker noch keine hat
-    const S0=window.DATA||{},ph=JSON.parse(JSON.stringify(S0.phases||[]));
-    // Spieler-IDs aus data.js über Name/Armee/Fraktion auf die gespeicherten Spieler abbilden
-    const map=x=>{if(typeof x!=="string")return x;const s=(S0.players||[]).find(p=>p.id===x);if(!s)return x;
-      const d=D.players.find(p=>p.name===s.name&&p.army===s.army&&p.faction===s.faction);return d?d.id:{name:s.name,army:s.army,faction:s.faction}};
-    ph.forEach(q=>q.matches.forEach(m=>{m.a=m.a.map(map);m.b=m.b.map(map)}));D.phases=ph}  all();
+  D.improvements=D.improvements||[];D.phases=D.phases||[];
+  all();
 }
 function all(){$("#adm").textContent=admin?"Log Out":"Admin";map();legend();fac();imp();route()}
 const PI=id=>D.players.find(p=>p.id===id);
@@ -261,8 +305,8 @@ function facIcon(i,inp){ // Icon verkleinern (max. 128 px, PNG mit Transparenz) 
   im.onerror=()=>alert("Bild konnte nicht gelesen werden.");im.src=URL.createObjectURL(file);
 }
 function route(){
-  const h=location.hash.slice(1),V={fraktionen:["#fac","grid","#tf"],verbesserungen:["#imp","block","#ti"],schlachten:["#bat","block","#tb"]},isM=!V[h];
-  for(const k in V){$(V[k][0]).style.display=k===h?V[k][1]:"none";$(V[k][2]).classList.toggle("on",k===h)}
+  const h=location.hash.slice(1),V={fraktionen:["#fac","grid","#tf"],verbesserungen:["#imp","block","#ti"],schlachten:["#bat","block","#tb"],impressum:["#imprint","block",""]},isM=!V[h];
+  for(const k in V){$(V[k][0]).style.display=k===h?V[k][1]:"none";if(V[k][2])$(V[k][2]).classList.toggle("on",k===h)}
   $("#vp").style.display=$("#lg").style.display=isM?"":"none";$("#tk").classList.toggle("on",isM);
   if(isM)apply();if(h==="verbesserungen")imp();if(h==="schlachten")bat();
   const p=h.startsWith("planet-")&&D.planets.find(p=>p.id===h.slice(7));
