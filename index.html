@@ -42,6 +42,10 @@ a.sk{color:var(--gold)}a.sk:hover{color:var(--tx)}
 .imgs{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
 .imgs img{height:90px;border:1px solid #5a4a30;cursor:zoom-in}
 #fac{display:none;padding:1rem;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.fe{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.4rem}
+.fe input[type=color]{width:2.6rem;height:2.1rem;padding:.1rem}
+.fe label{display:flex;gap:.3rem;align-items:center;max-width:100%}.fe input[type=file]{min-width:0;max-width:15rem;padding:.15rem}
+.pl select{width:auto;max-width:11rem}
 .pl{display:flex;gap:.5rem;align-items:center;border-top:1px solid #2c2220;padding:.3rem 0;flex-wrap:wrap}
 .pl .n{flex:1;min-width:120px}.fl{display:flex;gap:.3rem}.fl span{font-size:1.2rem;opacity:.2}.fl span.on{opacity:1}
 #imp{display:none;padding:1rem}
@@ -152,7 +156,7 @@ function bat(){
       D.factions.map(f=>{const ps=D.players.filter(p=>p.faction===f.id&&!ids.includes(p.id));
         return ps.length?`<optgroup label="${esc(f.name)}">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} – ${esc(p.army)}</option>`).join("")}</optgroup>`:""}).join("")+
       `<option value="?">Andere(r)… (Name eingeben)</option></select>`:"")};
-  const res=m=>{const f=F(m.winner);return f?`<span class="res" style="border-color:${col(f.color)};color:${col(f.color)}">${fi(f)} Sieg</span>`:`<span class="res">[?] offen</span>`};
+  const res=m=>{const f=F(m.winner);return f?`<span class="res" style="border-color:${col(f.color)};color:${col(f.color)}">${fi(f)} Sieg</span>`:m.winner?`<span class="res">Sieg (gelöschte Fraktion)</span>`:`<span class="res">[?] offen</span>`};
   const row=(m,i,j)=>{const p=pl(m.planet),where=p?`<a class="sk" href="#planet-${esc(p.id)}">${esc(p.name)}</a>`:"?";
     if(!a)return `<div class="mt">${res(m)} <b>${where}</b>${m.primary?" 🔥":""}: ${side(i,j,"a")} `+
       (m.type==="undefended"?`<span class="mu">${m.a.length>1?"greifen":"greift"} ${p&&!p.owner?"die neutrale Welt":"die unverteidigte Welt"} an</span>`:`<span class="mu">vs</span> ${side(i,j,"b")}`)+
@@ -209,13 +213,52 @@ function legend(){
 function stats(f){const ps=D.planets.filter(p=>p.owner===f.id),i=D.factions.indexOf(f);
   return `${ps.length} Planeten · `+(admin?`<input type="number" min="0" style="width:5rem" value="${+f.vp||0}" oninput="D.factions[${i}].vp=+this.value||0" aria-label="Siegpunkte">`:`${+f.vp||0}`)+` Siegpunkte`}
 function fac(){
-  $("#fac").innerHTML=D.factions.map(f=>`<section class="card" style="border-color:${col(f.color)}"><h2 style="color:${col(f.color)}">${fi(f)} ${esc(f.name)}</h2><div class="mu">${f.leader?"Leiten das Spiel":f.mercenary?"Springen bei Bedarf ein · kontrollieren keine Planeten":stats(f)}</div>`+
+  const fsel=(i,cur)=>`<select title="Fraktion" onchange="D.players[${i}].faction=this.value;fac()">${D.factions.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`;
+  $("#fac").innerHTML=D.factions.map((f,fx)=>`<section class="card" style="border-color:${col(f.color)}">`+
+  (admin?`<div class="fe">${fi(f)}<input value="${esc(f.name)}" style="flex:1;min-width:10rem;font-weight:bold" oninput="D.factions[${fx}].name=this.value" onchange="all()" aria-label="Fraktionsname" placeholder="Name der Fraktion">
+     <input type="color" value="${hex6(f.color)}" onchange="D.factions[${fx}].color=this.value;all()" title="Farbe" aria-label="Farbe"></div>
+   <div class="fe"><label class="mu">Icon: <input type="file" accept="image/*" style="width:auto" onchange="facIcon(${fx},this)"></label>
+     <select onchange="setFT(${fx},this.value)" title="Typ"><option value="" ${!f.mercenary&&!f.leader?"selected":""}>Spielbare Fraktion</option><option value="m" ${f.mercenary?"selected":""}>Söldner (nur Spielerliste)</option><option value="l" ${f.leader?"selected":""}>Spielleitung (nur Spielerliste)</option></select>
+     <button onclick="delF(${fx})">Fraktion löschen</button></div>`:
+   `<h2 style="color:${col(f.color)}">${fi(f)} ${esc(f.name)}</h2>`)+
+  `<div class="mu">${f.leader?"Leiten das Spiel":f.mercenary?"Springen bei Bedarf ein · kontrollieren keine Planeten":stats(f)}</div>`+
   D.players.map((p,i)=>p.faction!==f.id?"":admin?
-   `<div class="pl"><input class="n" value="${esc(p.name)}" oninput="D.players[${i}].name=this.value" placeholder="Name"><input value="${esc(p.army)}" oninput="D.players[${i}].army=this.value" placeholder="Armee">
+   `<div class="pl"><input class="n" value="${esc(p.name)}" oninput="D.players[${i}].name=this.value" placeholder="Name"><input value="${esc(p.army)}" oninput="D.players[${i}].army=this.value" placeholder="Armee">${fsel(i,p.faction)}
     ${FL.map(([k,e,t])=>`<label title="${t}">${e}<input type="checkbox" style="width:auto" ${p[k]?"checked":""} onchange="D.players[${i}].${k}=this.checked"></label>`).join("")}
     <button onclick="delP(${i})">✕</button></div>`:
    `<div class="pl"><span class="n"><b>${esc(p.name)}</b><br><span class="mu">${esc(p.army)}</span></span><span class="fl">${FL.map(([k,e,t])=>`<span class="${p[k]?"on":""}" title="${t}${p[k]?"":" (nein)"}" role="img" aria-label="${t}: ${p[k]?"ja":"nein"}">${e}</span>`).join("")}</span></div>`).join("")+
-  (admin?`<button onclick="D.players.push({id:'p'+Date.now().toString(36),name:'',faction:${jsq(f.id)},army:'',field:false,mobile:false,rules:false,tgm:false});fac()">+ Spieler</button>`:"")+`</section>`).join("");
+  (admin?`<button onclick="D.players.push({id:'p'+Date.now().toString(36),name:'',faction:${jsq(f.id)},army:'',field:false,mobile:false,rules:false,tgm:false});fac()">+ Spieler</button>`:"")+`</section>`).join("")+
+  (admin?`<section class="card" style="display:flex;align-items:center;justify-content:center;border-style:dashed"><button onclick="addF()">+ Fraktion</button></section>`:"");
+}
+// --- Fraktionen verwalten (Admin) ---
+const hex6=c=>{c=col(c);return c.length===4?"#"+[...c.slice(1)].map(x=>x+x).join(""):c.slice(0,7)};
+function addF(){
+  const n=prompt("Name der neuen Fraktion");if(!n)return;
+  const i=D.factions.findIndex(f=>f.mercenary||f.leader); // vor Söldner/Spielleitung einsortieren
+  D.factions.splice(i<0?D.factions.length:i,0,{id:"f"+Date.now().toString(36),name:n,icon:"",color:"#4a90d9",vp:0});all();
+}
+function delF(i){
+  const f=D.factions[i],n=D.players.filter(p=>p.faction===f.id).length;
+  if(n)return alert(`„${f.name}“ hat noch ${n} Spieler. Bitte zuerst die Spieler einer anderen Fraktion zuweisen oder löschen.`);
+  if(!f.mercenary&&!f.leader&&CF().length<=1)return alert("Mindestens eine spielbare Fraktion muss bestehen bleiben.");
+  const pl=D.planets.filter(p=>p.owner===f.id);
+  if(!confirm(`Fraktion „${f.name}“ löschen?`+(pl.length?`\n\nDiese Planeten werden neutral: ${pl.map(p=>p.name).join(", ")}`:"")+`\n\nErst mit „Speichern“ wird es für alle übernommen.`))return;
+  pl.forEach(p=>{p.owner=null;p.strength=0});D.factions.splice(i,1);if(hl===f.id)hl=null;all();
+}
+function setFT(i,v){
+  const f=D.factions[i],pl=D.planets.filter(p=>p.owner===f.id);
+  if(v&&pl.length){alert(`„${f.name}“ besitzt noch Planeten (${pl.map(p=>p.name).join(", ")}). Söldner und Spielleitung können keine Planeten kontrollieren.`);return fac()}
+  if(v&&!f.mercenary&&!f.leader&&CF().length<=1){alert("Mindestens eine spielbare Fraktion muss bestehen bleiben.");return fac()}
+  delete f.mercenary;delete f.leader;if(v==="m")f.mercenary=true;if(v==="l")f.leader=true;if(v&&hl===f.id)hl=null;all();
+}
+function facIcon(i,inp){ // Icon verkleinern (max. 128 px, PNG mit Transparenz) und im Worker speichern
+  const file=inp.files[0];if(!file)return;
+  const im=new Image();im.onload=()=>{
+    const k=Math.min(1,128/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    c.toBlob(async b=>{let r;try{r=await fetch(API+"/img",{method:"POST",headers:{"X-Admin-Password":pw,"Content-Type":"image/png"},body:b})}catch(e){return alert("Upload fehlgeschlagen (Server nicht erreichbar).")}
+      if(!r.ok)return alert("Upload fehlgeschlagen.");D.factions[i].icon=(await r.json()).url;all()},"image/png")};
+  im.onerror=()=>alert("Bild konnte nicht gelesen werden.");im.src=URL.createObjectURL(file);
 }
 function route(){
   const h=location.hash.slice(1),V={fraktionen:["#fac","grid","#tf"],verbesserungen:["#imp","block","#ti"],schlachten:["#bat","block","#tb"]},isM=!V[h];
