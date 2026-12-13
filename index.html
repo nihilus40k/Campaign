@@ -133,6 +133,7 @@ const url=u=>{u=String(u??"").trim();if(!(/^https:\/\//i.test(u)||!/^[a-z][a-z0-
   return esc(u)};
 const num=n=>Number.isFinite(+n)?+n:0;
 const st=p=>Math.max(0,Math.min(3,Math.floor(num(p.strength)))); // Einfluss 0–3
+const LPM=60,lp=f=>Math.max(0,Math.min(LPM,Math.floor(num(f.lp)))); // Logistikkrieg-Punkte 0–60
 const fi=(f,c="fi")=>f&&f.icon?`<img class="${c}" src="${url(f.icon)}" alt="${esc(f.name)}">`:"";
 
 // --- Passwortabfrage für Besucher ---
@@ -255,7 +256,7 @@ function legend(){
   `<span class="mu">Neutral = ohne Symbol · Symbole = Einfluss 1–3 · ⚔️ = offene Schlacht (mit Symbol der Angreifer) ·Sektoren: ${D.sectors.map(s=>`<a class="sk" href="#sektor-${esc(s.id)}">${esc(s.name)}</a>`).join(", ")}</span>`;
 }
 function stats(f){const ps=D.planets.filter(p=>p.owner===f.id),i=D.factions.indexOf(f);
-  return `${ps.length} Planeten · `+(admin?`<input type="number" min="0" style="width:5rem" value="${+f.vp||0}" oninput="D.factions[${i}].vp=+this.value||0" aria-label="Siegpunkte">`:`${+f.vp||0}`)+` Siegpunkte`}
+  return `${ps.length} Planeten · `+(admin?`<input type="number" min="0" style="width:5rem" value="${+f.vp||0}" oninput="D.factions[${i}].vp=+this.value||0" aria-label="Siegpunkte">`:`${+f.vp||0}`)+` Siegpunkte<br>Logistikkrieg-Punkte: `+(admin?`<input type="number" min="0" max="${LPM}" style="width:5rem" value="${lp(f)}" oninput="D.factions[${i}].lp=lp({lp:this.value})" onchange="this.value=lp(D.factions[${i}])" aria-label="Logistikkrieg-Punkte">`:lp(f))+` / ${LPM}`}
 function fac(){
   const fsel=(i,cur)=>`<select title="Fraktion" onchange="D.players[${i}].faction=this.value;fac()">${D.factions.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`;
   $("#fac").innerHTML=D.factions.map((f,fx)=>`<section class="card" style="border-color:${col(f.color)}">`+
@@ -279,7 +280,7 @@ const hex6=c=>{c=col(c);return c.length===4?"#"+[...c.slice(1)].map(x=>x+x).join
 function addF(){
   const n=prompt("Name der neuen Fraktion");if(!n)return;
   const i=D.factions.findIndex(f=>f.mercenary||f.leader); // vor Söldner/Spielleitung einsortieren
-  D.factions.splice(i<0?D.factions.length:i,0,{id:"f"+Date.now().toString(36),name:n,icon:"",color:"#4a90d9",vp:0});all();
+  D.factions.splice(i<0?D.factions.length:i,0,{id:"f"+Date.now().toString(36),name:n,icon:"",color:"#4a90d9",vp:0,lp:0});all();
 }
 function delF(i){
   const f=D.factions[i],n=D.players.filter(p=>p.faction===f.id).length;
