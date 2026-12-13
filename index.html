@@ -70,7 +70,10 @@ table.t{width:100%;border-collapse:collapse;min-width:560px}
 #gate h1{margin:0}#gate details{margin-top:.5rem;font-size:.9rem;max-height:40vh;overflow:auto}#gate details h2{font-size:1.1rem}
 #lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}
 #lb img{max-width:95%;max-height:95%}
-#bar{display:none;position:fixed;bottom:0;left:0;right:0;background:#2a1d10;padding:.5rem 1rem;z-index:8;gap:1rem;align-items:center}
+#bar{display:none;position:fixed;bottom:0;left:0;right:0;background:#2a1d10;padding:.5rem 1rem;z-index:8;gap:1rem;align-items:center;flex-wrap:wrap}
+#ov{width:min(760px,94vw);background:var(--pn);color:var(--tx);border:1px solid var(--gold);border-radius:4px;padding:1rem}#ov::backdrop{background:#000b}
+#ov h2{color:var(--gold);margin:0 0 .5rem}#ov .r{display:flex;gap:.5rem;align-items:center;margin-top:.6rem}
+#ovt h3{font-size:1rem;margin:.9rem 0 .3rem}#ovt .g{display:flex;flex-wrap:wrap;gap:.3rem 1.6rem;align-items:center}#ovt .fi{width:1.8rem}
 footer{padding:.5rem 1rem;color:var(--mu);font-size:.8rem;display:flex;justify-content:space-between;margin-bottom:3rem}
 </style>
 </head>
@@ -89,7 +92,11 @@ footer{padding:.5rem 1rem;color:var(--mu);font-size:.8rem;display:flex;justify-c
 <div id="bat"></div>
 <aside id="dp" aria-live="polite"></aside>
 <div id="lb" onclick="this.style.display='none'"><img alt=""></div>
-<div id="bar"><b>Bearbeitungsmodus</b><button onclick="save()">Speichern</button><button onclick="location.reload()">Verwerfen</button><button onclick="backup()" style="margin-left:auto">Backup herunterladen</button><button onclick="logout()">Log Out</button></div>
+<div id="bar"><b>Bearbeitungsmodus</b><button onclick="save()">Speichern</button><button onclick="location.reload()">Verwerfen</button><button onclick="backup()" style="margin-left:auto">Backup herunterladen</button><button onclick="overview()">Erstelle Überblick</button><button onclick="logout()">Log Out</button></div>
+<dialog id="ov" aria-labelledby="ovh"><h2 id="ovh">Überblick</h2>
+ <div id="ovt"></div>
+ <div class="r"><button onclick="copyOv()">Text kopieren</button><button onclick="$('#ov').close()">Schließen</button><span id="ovm" class="mu" role="status"></span></div>
+</dialog>
 <div id="imprint"><div class="card" style="max-width:760px">
  <h2 style="color:var(--gold);margin-top:0">Impressum &amp; Hinweise</h2>
  <h3>Privates Projekt</h3>
@@ -369,6 +376,25 @@ function backup(){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/javascript"}));
   a.download="data-backup_"+ts+".js";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+// --- Überblick (Admin): Anzeige mit Symbolen, Kopie als Text mit Fraktionsnamen ---
+function ovData(){
+  const ph=D.phases[0],at=(ph&&ph.attacks)||{}; // neueste Phase steht oben
+  return [["Aktuelle Kampagnensiegpunkte:",f=>num(f.vp)],["Logistikkrieg-Punkte:",f=>String(lp(f)).padStart(2,"0")+"/"+LPM],
+    ["Noch verfügbare Angriffe diese Phase:",ph?f=>num(at[f.id]):null,ph?ph.note:""]];
+}
+function overview(){
+  $("#ovt").innerHTML=ovData().map(([t,g,n])=>`<h3>${t}</h3><div class="g">`+(g?CF().map(f=>`<span title="${esc(f.name)}">${fi(f)||esc(f.name)+":"} ${g(f)}</span>`).join("")+(n?`<span class="mu">(${esc(n)})</span>`:""):"Keine Phase eingetragen.")+`</div>`).join("");
+  $("#ovm").textContent="";$("#ov").showModal();
+}
+// Emoji-Codes der Fraktionen für den kopierten Text (nach ID, sonst nach Name); ohne Eintrag wird der Name verwendet
+const EMO={protektoren:":Unbenannt:",verheerer:":Unbenanntwdwd:",kriegstreiber:":Unbenannt123131:"};
+const emo=f=>EMO[f.id]||EMO[String(f.name).trim().toLowerCase()]||f.name+":";
+async function copyOv(){ // nur Text: Symbol-Adressen enthalten das Zugangs-Token und dürfen nicht mitkopiert werden
+  const x=ovData().map(([t,g,n])=>t+"\n"+(g?CF().map(f=>`${emo(f)} ${g(f)}`).join("     ")+(n?`  (${n})`:""):"Keine Phase eingetragen.")).join("\n\n");let ok=true;
+  try{await navigator.clipboard.writeText(x)}catch(e){const t=document.createElement("textarea");t.value=x;$("#ov").append(t);t.select();ok=document.execCommand("copy");t.remove()}
+  $("#ovm").textContent=ok?"Kopiert.":"Kopieren nicht möglich.";
+}
+$("#ov").addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation()}); // Esc schließt nur das Popup
 async function save(){
   let r;try{r=await fetch(API+"/data",{method:"PUT",headers:{"X-Admin-Password":pw,"Content-Type":"application/json"},body:JSON.stringify(D)})}
   catch(e){return alert("Server nicht erreichbar – nicht gespeichert.")}
